@@ -14,6 +14,8 @@ def wait(tag):
   r=find(tag)
   if r:return r[0]
   time.sleep(1)
+ shot('timeout-'+tag)
+ print(ET.tostring(ET.fromstring(adb('exec-out','cat','/sdcard/window.xml')),encoding='unicode'))
  raise AssertionError(tag)
 def shot(name):
  os.makedirs('screenshots',exist_ok=True)
@@ -41,7 +43,7 @@ shot('02-drag-and-cross')
 for y,row in enumerate(['01110','11111','11111','01110','00100']):
  for x,v in enumerate(row):
   if v=='1':cell(x,y)
-wait('win');shot('03-win')
+shot('03-before-win-check');wait('win');shot('03-win')
 launch(checkpoint=True)
 for _ in range(3):cell(0,0)
 wait('loss');shot('04-three-mistakes')
