@@ -19,6 +19,12 @@ def wait(tag):
  shot('timeout-'+tag)
  print(ET.tostring(ET.fromstring(adb('exec-out','cat','/sdcard/window.xml')),encoding='unicode'))
  raise AssertionError(tag)
+def wait_text(t):
+ for _ in range(30):
+  r=[n for n in nodes() if n.get('text')==t]
+  if r:return r[0]
+  time.sleep(1)
+ raise AssertionError('text:'+t)
 def shot(name):
  os.makedirs('screenshots',exist_ok=True)
  with open('screenshots/'+name+'.png','wb') as f:subprocess.run(['adb','exec-out','screencap','-p'],stdout=f,check=True)
@@ -75,7 +81,7 @@ t=[n for n in nodes() if n.get('text')=='المؤقت'][0]
 x1,y1,x2,y2=bounds(t)
 # RTL row: the switch sits left of the label's weighted space.
 sh('input','tap',str(x1-40),str((y1+y2)//2));time.sleep(.6)
-tap([n for n in nodes() if n.get('text')=='تم'][0])
+tap(wait_text('تم'))
 assert any(re.match('^\\d+:\\d\\d$',n.get('text') or '') for n in nodes()), 'timer visible after enabling'
 time.sleep(2)
 tap(wait('hint'));time.sleep(.5)
@@ -90,12 +96,12 @@ for _ in range(26):
     if find('win'): break
     tap(wait('hint'))
 wait('win');shot('13-stats-win')
-tap(wait('result_new'))
+tap(wait_text('لغز جديد'))
 tap(wait('settings'))
-tap([n for n in nodes() if n.get('text')=='الإحصائيات'][0])
+tap(wait_text('الإحصائيات'))
 assert any('الفوز 1' in (n.get('text') or '') for n in nodes()), 'stats show one 5x5 win'
 shot('14-stats')
-tap([n for n in nodes() if n.get('text')=='تم'][0])
+tap(wait_text('تم'))
 tap(wait('settings'))
 tap([n for n in nodes() if (n.get('text') or '').startswith('لغز اليوم')][0])
 time.sleep(1);wait('board');shot('15-daily')
