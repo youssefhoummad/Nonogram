@@ -64,4 +64,14 @@ class EngineTest {
   val b=Generator.generate(10,10,Daily.seedFor(2026,12,5))
   assertTrue(a.cells.indices.all{a.cells[it]==b.cells[it]})
  }
+ @Test fun pictureRulesAndSolvability() {
+  val pics=Pictures.parse(java.io.File("src/main/assets/packs.txt").readText())
+  assertTrue(pics.size>=120);assertEquals(pics.size,pics.map{it.id}.toSet().size)
+  for(pic in pics) {
+   assertEquals(pic.size*pic.size,pic.cells.size)
+   val p=Puzzle(pic.size,pic.size,pic.cells,1)
+   val s=Solver.logicalSolve(p)!!
+   assertTrue(pic.id,s.none{it==0});assertEquals(pic.id,1,Solver.countSolutions(p))
+  }
+ }
 }

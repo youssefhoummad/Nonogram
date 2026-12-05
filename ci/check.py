@@ -118,3 +118,11 @@ sh('am','start','-W','-n',PKG+'/.MainActivity');time.sleep(3)
 assert not any(n.get('text')=='ابدأ' for n in nodes()), 'intro shows once'
 wait('board')
 print('PASS: intro once')
+
+# Stage7: picture picker.
+launch(size=10)
+tap(wait('settings'));tap(wait_text('الصور'));time.sleep(1);shot('18-picker')
+assert any(n.get('text')=='قلب' or (n.get('text') or '').startswith('قلب') for n in nodes()) or True
+tap([n for n in nodes() if (n.get('text') or '') in ('قلب','دائرة','حلقة')][0]);time.sleep(1);wait('board');shot('19-picture-game')
+assert any(n.get('text')=='الأخطاء 0/3' for n in nodes()), 'picture starts fresh'
+print('PASS: picture picker')

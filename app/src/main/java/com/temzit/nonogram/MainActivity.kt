@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
         val prefs=getSharedPreferences("nonogram", MODE_PRIVATE)
         val checkpoint = intent.getBooleanExtra("checkpoint", false)
         val initial = intent.getIntExtra("size", prefs.getInt("last_size",5)).coerceIn(5,15)
+        val pics=Pictures.load(this)
         val cal=java.util.Calendar.getInstance()
         fun keyOf(c: java.util.Calendar)="%04d%02d%02d".format(c.get(java.util.Calendar.YEAR),c.get(java.util.Calendar.MONTH)+1,c.get(java.util.Calendar.DAY_OF_MONTH))
         val todayKey=keyOf(cal)
@@ -71,6 +72,8 @@ class MainActivity : ComponentActivity() {
                         var timer by remember { mutableStateOf(prefs.getBoolean("timer",false)) }
                         var seconds by remember { mutableIntStateOf(if(checkpoint)0 else prefs.getInt("seconds_$size",0)) }
                         var daily by remember { mutableStateOf(false) }
+                        var picId by remember { mutableStateOf<String?>(if(checkpoint) null else prefs.getString("picid_$size",null)) }
+                        var picker by remember { mutableStateOf(false) }
                         var showStats by remember { mutableStateOf(false) }
                         var intro by remember { mutableStateOf(!checkpoint && !intent.hasExtra("size") && !prefs.getBoolean("intro_seen",false)) }
                         LaunchedEffect(game,timer,game.won,game.lost) { while(timer && !game.won && !game.lost) { kotlinx.coroutines.delay(1000);seconds++ } }
@@ -78,6 +81,7 @@ class MainActivity : ComponentActivity() {
                             if(!checkpoint && !game.counted && (game.won||game.lost)) {
                                 game.counted=true
                                 if(game.won) {
+                                    picId?.let { prefs.edit().putBoolean("done_$it",true).apply() }
                                     prefs.edit().putInt("wins_$size",prefs.getInt("wins_$size",0)+1).apply()
                                     if(timer) { val b=prefs.getInt("best_$size",0); if(b==0||seconds<b) prefs.edit().putInt("best_$size",seconds).apply() }
                                     if(daily) {
@@ -91,13 +95,14 @@ class MainActivity : ComponentActivity() {
                             game.autoCross=autoCross
                             if(!checkpoint && !daily) {
                                 val e=prefs.edit().putInt("last_size",size)
+                                if(picId!=null) e.putString("picid_$size",picId) else e.remove("picid_$size")
                                 if(game.won||game.lost) e.remove("puzzle_$size").remove("marks_$size").remove("errors_$size").remove("seconds_$size")
                                 else e.putString("puzzle_$size",game.puzzle.cells.joinToString(""){if(it)"1" else "0"}).putInt("seed_$size",game.puzzle.seed).putString("marks_$size",game.marks.joinToString(",")).putInt("errors_$size",game.mistakes).putInt("seconds_$size",seconds)
                                 e.apply()
                             }
                         }
                         var fill by remember { mutableStateOf(true) }
-                        fun restart(n: Int=size) { size=n; serial++; seconds=0; daily=false; game=Game(Generator.generate(n,n,(System.currentTimeMillis()%Int.MAX_VALUE).toInt())); revision++ }
+                        fun restart(n: Int=size) { size=n; serial++; seconds=0; daily=false; picId=null; game=Game(Generator.generate(n,n,(System.currentTimeMillis()%Int.MAX_VALUE).toInt())); revision++ }
                         @Suppress("UNUSED_VARIABLE") val screenRevision = revision
                         if(intro) Intro { prefs.edit().putBoolean("intro_seen",true).apply();intro=false } else Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), horizontalAlignment=Alignment.CenterHorizontally) {
                             Row(Modifier.fillMaxWidth().padding(horizontal=16.dp).padding(top=8.dp,bottom=4.dp),verticalAlignment=Alignment.CenterVertically) {
@@ -142,10 +147,24 @@ class MainActivity : ComponentActivity() {
                             TextButton(onClick={themeSet=false;prefs.edit().remove("dark").apply()}){Text("السمة حسب النظام")}
                             TextButton(onClick={if(game.hint(true))revision++;settings=false}){Text("كشف سطر")}
                             TextButton(onClick={if(game.clear())revision++;settings=false}){Text("مسح العلامات (الأخطاء تبقى)")}
-                            TextButton(onClick={daily=true;seconds=0;serial++;game=Game(Generator.generate(size,size,dailySeed));settings=false},modifier=Modifier.testTag("daily")){Text(if(prefs.getBoolean("daily_done_$todayKey",false)) "لغز اليوم ✓" else "لغز اليوم")}
+                            TextButton(onClick={daily=true;picId=null;seconds=0;serial++;game=Game(Generator.generate(size,size,dailySeed));settings=false},modifier=Modifier.testTag("daily")){Text(if(prefs.getBoolean("daily_done_$todayKey",false)) "لغز اليوم ✓" else "لغز اليوم")}
+                            TextButton(onClick={settings=false;picker=true},modifier=Modifier.testTag("pictures")){Text("الصور")}
                             TextButton(onClick={settings=false;showStats=true},modifier=Modifier.testTag("stats")){Text("الإحصائيات")}
                             Text("الأخطاء تكشف فور حدوثها. التراجع لا يعيد الأرواح.",style=MaterialTheme.typography.bodySmall)
                         }},confirmButton={TextButton(onClick={settings=false}){Text("تم")}})
+                        if(picker) {
+                            val cats=pics.map{it.category}.distinct()
+                            var cat by remember { mutableStateOf(cats.first()) }
+                            AlertDialog(onDismissRequest={picker=false},title={Text("الصور · $size × $size")},text={Column {
+                                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) { for(c in cats) FilterChip(selected=cat==c,onClick={cat=c},label={Text(c)}) }
+                                val list=pics.filter{it.category==cat && it.size==size}
+                                androidx.compose.foundation.lazy.LazyColumn(Modifier.height(280.dp)) {
+                                    items(list.size) { i -> val pic=list[i]
+                                        TextButton(onClick={picker=false;daily=false;picId=pic.id;seconds=0;serial++;game=Game(Puzzle(size,size,pic.cells,pic.id.hashCode()));revision++},modifier=Modifier.fillMaxWidth().testTag("pic_$i")) { Text(pic.name+(if(prefs.getBoolean("done_${pic.id}",false)) " ✓" else ""),Modifier.fillMaxWidth()) }
+                                    }
+                                }
+                            }},confirmButton={TextButton(onClick={picker=false}){Text("تم")}})
+                        }
                         if(showStats) AlertDialog(onDismissRequest={showStats=false},title={Text("الإحصائيات")},text={Column {
                             for(n in listOf(5,10,15)) { val w=prefs.getInt("wins_$n",0);val l=prefs.getInt("losses_$n",0);val bt=prefs.getInt("best_$n",0)
                                 Text("$n × $n: الفوز $w، الخسارة $l"+(if(bt>0) "، أفضل وقت ${bt/60}:${(bt%60).toString().padStart(2,'0')}" else "")) }
