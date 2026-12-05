@@ -40,6 +40,14 @@ class MainActivity : ComponentActivity() {
             val system = isSystemInDarkTheme()
             var themeSet by remember { mutableStateOf(intent.hasExtra("dark")) }
             val isDark = if(themeSet) dark else system
+            SideEffect {
+                window.statusBarColor = if(isDark) android.graphics.Color.rgb(16,29,33) else android.graphics.Color.rgb(247,250,248)
+                window.navigationBarColor = window.statusBarColor
+                androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !isDark
+                    isAppearanceLightNavigationBars = !isDark
+                }
+            }
             MaterialTheme(colorScheme = if(isDark) darkColorScheme(primary=Color(0xFF8ED9CB),background=Color(0xFF101D21),surface=Color(0xFF18282D)) else lightColorScheme(primary=Color(0xFF156F68),background=Color(0xFFF7FAF8),surface=Color.White)) {
                 CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Rtl) {
                     Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true },color=MaterialTheme.colorScheme.background) {
