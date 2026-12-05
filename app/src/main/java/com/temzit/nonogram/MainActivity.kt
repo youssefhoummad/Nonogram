@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
                         var seconds by remember { mutableIntStateOf(if(checkpoint)0 else prefs.getInt("seconds_$size",0)) }
                         var daily by remember { mutableStateOf(false) }
                         var showStats by remember { mutableStateOf(false) }
-                        var intro by remember { mutableStateOf(!checkpoint && !prefs.getBoolean("intro_seen",false)) }
+                        var intro by remember { mutableStateOf(!checkpoint && !intent.hasExtra("size") && !prefs.getBoolean("intro_seen",false)) }
                         LaunchedEffect(game,timer,game.won,game.lost) { while(timer && !game.won && !game.lost) { kotlinx.coroutines.delay(1000);seconds++ } }
                         LaunchedEffect(game,game.won,game.lost) {
                             if(!checkpoint && !game.counted && (game.won||game.lost)) {
