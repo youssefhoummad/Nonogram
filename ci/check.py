@@ -107,3 +107,14 @@ tap([n for n in nodes() if (n.get('text') or '').startswith('لغز اليوم')
 time.sleep(1);wait('board');shot('15-daily')
 assert any(n.get('text')=='الأخطاء 0/3' for n in nodes()), 'daily starts fresh'
 print('PASS: stats, daily')
+# Stage5: intro on first run only.
+sh('pm','clear',PKG);time.sleep(1)
+sh('am','start','-W','-n',PKG+'/.MainActivity');time.sleep(3)
+assert any(n.get('text')=='ابدأ' for n in nodes()), 'intro shows on first run'
+shot('16-intro')
+tap(wait_text('ابدأ'));wait('board');shot('17-intro-started')
+sh('am','force-stop',PKG)
+sh('am','start','-W','-n',PKG+'/.MainActivity');time.sleep(3)
+assert not any(n.get('text')=='ابدأ' for n in nodes()), 'intro shows once'
+wait('board')
+print('PASS: intro once')

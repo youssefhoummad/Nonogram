@@ -72,6 +72,7 @@ class MainActivity : ComponentActivity() {
                         var seconds by remember { mutableIntStateOf(if(checkpoint)0 else prefs.getInt("seconds_$size",0)) }
                         var daily by remember { mutableStateOf(false) }
                         var showStats by remember { mutableStateOf(false) }
+                        var intro by remember { mutableStateOf(!checkpoint && !prefs.getBoolean("intro_seen",false)) }
                         LaunchedEffect(game,timer,game.won,game.lost) { while(timer && !game.won && !game.lost) { kotlinx.coroutines.delay(1000);seconds++ } }
                         LaunchedEffect(game,game.won,game.lost) {
                             if(!checkpoint && !game.counted && (game.won||game.lost)) {
@@ -98,7 +99,7 @@ class MainActivity : ComponentActivity() {
                         var fill by remember { mutableStateOf(true) }
                         fun restart(n: Int=size) { size=n; serial++; seconds=0; daily=false; game=Game(Generator.generate(n,n,(System.currentTimeMillis()%Int.MAX_VALUE).toInt())); revision++ }
                         @Suppress("UNUSED_VARIABLE") val screenRevision = revision
-                        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), horizontalAlignment=Alignment.CenterHorizontally) {
+                        if(intro) Intro { prefs.edit().putBoolean("intro_seen",true).apply();intro=false } else Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), horizontalAlignment=Alignment.CenterHorizontally) {
                             Row(Modifier.fillMaxWidth().padding(horizontal=16.dp).padding(top=8.dp,bottom=4.dp),verticalAlignment=Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text("نونوغرام",style=if(size==15) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineLarge,fontWeight=FontWeight.Bold)
@@ -158,6 +159,27 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+
+@Composable
+fun Intro(onStart: () -> Unit) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+        Text("نونوغرام",style=MaterialTheme.typography.displayMedium,fontWeight=FontWeight.Bold)
+        Text("من الأرقام تولد الصورة",style=MaterialTheme.typography.bodyLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(24.dp))
+        val primary=MaterialTheme.colorScheme.primary
+        val heart=listOf("01110","11111","11111","01110","00100")
+        Canvas(Modifier.size(110.dp)) {
+            val c=size.minDimension/5
+            for(y in 0..4) for(x in 0..4) if(heart[y][x]=='1') drawRoundRect(primary,topLeft=Offset(x*c+c*.08f,y*c+c*.08f),size=Size(c*.84f,c*.84f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(c*.2f,c*.2f))
+        }
+        Spacer(Modifier.height(24.dp))
+        Text("كل رقم يصف مجموعة خلايا متصلة في سطرها.",textAlign=TextAlign.Center)
+        Text("ثلاثة أخطاء تنهي المحاولة.",textAlign=TextAlign.Center)
+        Text("اسحب لتعبئة الخلايا أو شطبها.",textAlign=TextAlign.Center)
+        Spacer(Modifier.height(32.dp))
+        Button(onClick=onStart,modifier=Modifier.testTag("start")) { Text("ابدأ") }
+    }
+}
 
 /** Clues remain pinned to the top and left as the cell viewport pans. A dedicated
  * move mode and multi-touch zoom never mutate the game. Coordinates stay LTR. */
