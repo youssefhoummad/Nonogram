@@ -88,19 +88,44 @@ object Generator {
 }
 
 class Game(val puzzle: Puzzle) {
-    val marks = IntArray(puzzle.cells.size) // 0 unknown, 1 fill, -1 cross
+    val marks = IntArray(puzzle.cells.size)
     var mistakes = 0; private set
     var won = false; private set
     val lost get() = mistakes >= 3
+    var autoCross = false
+    private data class Snapshot(val marks: IntArray)
+    private val undo = mutableListOf<Snapshot>()
+    private val redo = mutableListOf<Snapshot>()
+    val canUndo get() = undo.isNotEmpty() && !won && !lost
+    val canRedo get() = redo.isNotEmpty() && !won && !lost
+    private fun rememberMove() { undo += Snapshot(marks.copyOf()); redo.clear() }
+    private fun finish() {
+        if(autoCross) {
+            for(y in 0 until puzzle.height) if(rowDone(y)) for(x in 0 until puzzle.width) if(marks[y*puzzle.width+x]==0) marks[y*puzzle.width+x]=-1
+            for(x in 0 until puzzle.width) if(columnDone(x)) for(y in 0 until puzzle.height) if(marks[y*puzzle.width+x]==0) marks[y*puzzle.width+x]=-1
+        }
+        won = puzzle.cells.indices.all { !puzzle.cells[it] || marks[it] == 1 }
+    }
     fun mark(index: Int, fill: Boolean): Boolean {
         if (index !in marks.indices || won || lost) return false
-        val value = if (fill) 1 else -1
-        if (marks[index] == value) return false
-        if (puzzle.cells[index] != fill) { mistakes++; return true }
-        marks[index] = value
-        won = puzzle.cells.indices.all { !puzzle.cells[it] || marks[it] == 1 }
-        return true
+        val value = if(fill) 1 else -1
+        if(marks[index]==value) return false
+        if(puzzle.cells[index]!=fill) { mistakes++; return true }
+        rememberMove(); marks[index]=value; finish(); return true
     }
+    // Undo changes marks, never refunds a life or bypasses the three-error loss.
+    fun undo(): Boolean { if(!canUndo)return false;redo+=Snapshot(marks.copyOf());undo.removeAt(undo.lastIndex).marks.copyInto(marks);finish();return true }
+    fun redo(): Boolean { if(!canRedo)return false;undo+=Snapshot(marks.copyOf());redo.removeAt(redo.lastIndex).marks.copyInto(marks);finish();return true }
+    fun clear(): Boolean { if(won||lost)return false;rememberMove();marks.fill(0);return true }
+    fun hint(line: Boolean=false): Boolean {
+        if(won||lost)return false
+        val i=marks.indices.firstOrNull{marks[it]==0}?:return false
+        rememberMove()
+        val indices=if(line) (i/puzzle.width*puzzle.width until (i/puzzle.width+1)*puzzle.width).toList() else listOf(i)
+        for(j in indices) marks[j]=if(puzzle.cells[j])1 else -1
+        finish();return true
+    }
+    fun restore(saved: IntArray, errors: Int) { require(saved.size==marks.size);saved.copyInto(marks);mistakes=errors.coerceIn(0,3);finish() }
     fun rowDone(y: Int) = (0 until puzzle.width).all { x -> puzzle.cells[y*puzzle.width+x] == (marks[y*puzzle.width+x] == 1) }
     fun columnDone(x: Int) = (0 until puzzle.height).all { y -> puzzle.cells[y*puzzle.width+x] == (marks[y*puzzle.width+x] == 1) }
 }

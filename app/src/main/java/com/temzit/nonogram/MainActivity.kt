@@ -35,12 +35,13 @@ class MainActivity : ComponentActivity() {
     @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val prefs=getSharedPreferences("nonogram", MODE_PRIVATE)
         val checkpoint = intent.getBooleanExtra("checkpoint", false)
-        val initial = intent.getIntExtra("size", 5).coerceIn(5,15)
+        val initial = intent.getIntExtra("size", prefs.getInt("last_size",5)).coerceIn(5,15)
         setContent {
-            var dark by remember { mutableStateOf(intent.getBooleanExtra("dark", false)) }
+            var dark by remember { mutableStateOf(intent.getBooleanExtra("dark", prefs.getBoolean("dark",false))) }
             val system = isSystemInDarkTheme()
-            var themeSet by remember { mutableStateOf(intent.hasExtra("dark")) }
+            var themeSet by remember { mutableStateOf(intent.hasExtra("dark") || prefs.contains("dark")) }
             val isDark = if(themeSet) dark else system
             SideEffect {
                 window.statusBarColor = if(isDark) android.graphics.Color.rgb(16,29,33) else android.graphics.Color.rgb(247,250,248)
@@ -55,10 +56,22 @@ class MainActivity : ComponentActivity() {
                     Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true },color=MaterialTheme.colorScheme.background) {
                         var size by remember { mutableIntStateOf(initial) }
                         var serial by remember { mutableIntStateOf(0) }
-                        var game by remember { mutableStateOf(Game(if(checkpoint) Generator.checkpoint() else Generator.generate(size,size,1700))) }
+                        var game by remember { mutableStateOf(Game(if(checkpoint) Generator.checkpoint() else run {
+                            val bits=prefs.getString("puzzle_$size",null)
+                            if(bits!=null && bits.length==size*size) Puzzle(size,size,bits.map{it=='1'}.toBooleanArray(),prefs.getInt("seed_$size",1700)) else Generator.generate(size,size,1700)
+                        }).also { g -> if(!checkpoint) prefs.getString("marks_$size",null)?.split(",")?.mapNotNull{it.toIntOrNull()}?.toIntArray()?.takeIf{it.size==size*size}?.let{g.restore(it,prefs.getInt("errors_$size",0))} }) }
                         var revision by remember { mutableIntStateOf(0) }
+                        var settings by remember { mutableStateOf(false) }
+                        var autoCross by remember { mutableStateOf(prefs.getBoolean("auto_cross",false)) }
+                        var timer by remember { mutableStateOf(prefs.getBoolean("timer",false)) }
+                        var seconds by remember { mutableIntStateOf(if(checkpoint)0 else prefs.getInt("seconds_$size",0)) }
+                        LaunchedEffect(game,timer,game.won,game.lost) { while(timer && !game.won && !game.lost) { kotlinx.coroutines.delay(1000);seconds++ } }
+                        SideEffect {
+                            game.autoCross=autoCross
+                            if(!checkpoint) prefs.edit().putInt("last_size",size).putString("puzzle_$size",game.puzzle.cells.joinToString(""){if(it)"1" else "0"}).putInt("seed_$size",game.puzzle.seed).putString("marks_$size",game.marks.joinToString(",")).putInt("errors_$size",game.mistakes).putInt("seconds_$size",seconds).apply()
+                        }
                         var fill by remember { mutableStateOf(true) }
-                        fun restart(n: Int=size) { size=n; serial++; game=Game(Generator.generate(n,n,1700+serial)); revision++ }
+                        fun restart(n: Int=size) { size=n; serial++; seconds=0; game=Game(Generator.generate(n,n,(System.currentTimeMillis()%Int.MAX_VALUE).toInt())); revision++ }
                         @Suppress("UNUSED_VARIABLE") val screenRevision = revision
                         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), horizontalAlignment=Alignment.CenterHorizontally) {
                             Row(Modifier.fillMaxWidth().padding(horizontal=16.dp).padding(top=8.dp,bottom=4.dp),verticalAlignment=Alignment.CenterVertically) {
@@ -66,12 +79,19 @@ class MainActivity : ComponentActivity() {
                                     Text("نونوغرام",style=if(size==15) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineLarge,fontWeight=FontWeight.Bold)
                                     if(size < 15) Text("من الأرقام تولد الصورة",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                TextButton(onClick={ dark=!isDark; themeSet=true },modifier=Modifier.testTag("theme")) { Text(if(isDark) "فاتح ☀" else "داكن ☾") }
+                                TextButton(onClick={ dark=!isDark; themeSet=true; prefs.edit().putBoolean("dark",dark).apply() },modifier=Modifier.testTag("theme")) { Text(if(isDark) "فاتح ☀" else "داكن ☾") }
                             }
                             Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=2.dp),horizontalArrangement=Arrangement.SpaceBetween) {
                                 Text("${size} × ${size}",fontWeight=FontWeight.Bold)
                                 Text("♥ ".repeat((3-game.mistakes).coerceAtLeast(0))+"♡ ".repeat(game.mistakes),color=Color(0xFFCB5A6C),modifier=Modifier.testTag("lives"))
                                 Text("الأخطاء ${game.mistakes}/3",modifier=Modifier.testTag("mistakes"))
+                            }
+                            Row(Modifier.fillMaxWidth().padding(horizontal=8.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+                                TextButton(onClick={settings=true},modifier=Modifier.testTag("settings")){Text("الإعدادات")}
+                                if(timer) Text("${seconds/60}:${(seconds%60).toString().padStart(2,'0')}",style=MaterialTheme.typography.labelMedium)
+                                TextButton(onClick={if(game.hint())revision++},modifier=Modifier.testTag("hint")){Text("تلميح")}
+                                TextButton(onClick={if(game.undo())revision++},enabled=game.canUndo,modifier=Modifier.testTag("undo")){Text("↶")}
+                                TextButton(onClick={if(game.redo())revision++},enabled=game.canRedo,modifier=Modifier.testTag("redo")){Text("↷")}
                             }
                             Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                                 for(n in listOf(5,10,15)) FilterChip(selected=size==n,onClick={restart(n)},label={Text("$n × $n")},modifier=Modifier.testTag("size_$n"))
@@ -90,6 +110,14 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }
+                        if(settings) AlertDialog(onDismissRequest={settings=false},title={Text("الإعدادات")},text={Column {
+                            Row(verticalAlignment=Alignment.CenterVertically){Text("شطب السطور المكتملة",Modifier.weight(1f));Switch(autoCross,{autoCross=it;prefs.edit().putBoolean("auto_cross",it).apply()})}
+                            Row(verticalAlignment=Alignment.CenterVertically){Text("المؤقت",Modifier.weight(1f));Switch(timer,{timer=it;prefs.edit().putBoolean("timer",it).apply()})}
+                            TextButton(onClick={themeSet=false;prefs.edit().remove("dark").apply()}){Text("السمة حسب النظام")}
+                            TextButton(onClick={if(game.hint(true))revision++;settings=false}){Text("كشف سطر")}
+                            TextButton(onClick={if(game.clear())revision++;settings=false}){Text("مسح العلامات (الأخطاء تبقى)")}
+                            Text("الأخطاء تكشف فور حدوثها. التراجع لا يعيد الأرواح.",style=MaterialTheme.typography.bodySmall)
+                        }},confirmButton={TextButton(onClick={settings=false}){Text("تم")}})
                         if(game.won || game.lost) AlertDialog(onDismissRequest={},title={Text(if(game.won) "أحسنت! اكتملت الصورة" else "انتهت المحاولة")},text={Text(if(game.won) "حللت اللغز. هل أنت مستعد للصورة التالية؟" else "ثلاثة أخطاء. جرّب لغزا جديدا وخذ وقتك مع الأرقام.")},confirmButton={TextButton(onClick={restart()},modifier=Modifier.testTag("result_new")){Text("لغز جديد")}},modifier=Modifier.testTag(if(game.won) "win" else "loss"))
                     }
                 }
