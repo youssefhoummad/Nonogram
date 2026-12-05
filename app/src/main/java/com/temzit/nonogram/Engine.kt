@@ -1,0 +1,106 @@
+package com.temzit.nonogram
+
+import kotlin.random.Random
+
+data class Puzzle(val width: Int, val height: Int, val cells: BooleanArray, val seed: Int) {
+    init { require(width in 5..15 && height in 5..15 && cells.size == width * height) }
+    val rows: List<List<Int>> = (0 until height).map { y -> clues((0 until width).map { x -> cells[y * width + x] }) }
+    val columns: List<List<Int>> = (0 until width).map { x -> clues((0 until height).map { y -> cells[y * width + x] }) }
+    companion object {
+        fun clues(line: List<Boolean>): List<Int> {
+            val runs = mutableListOf<Int>(); var n = 0
+            for (v in line + false) { if (v) n++ else if (n > 0) { runs += n; n = 0 } }
+            return runs.ifEmpty { listOf(0) }
+        }
+    }
+}
+
+/** Independent line-domain solver. A cell is deduced only when every compatible
+ * placement in a row or column agrees. No branch choice enters logicalSolve. */
+object Solver {
+    fun patterns(length: Int, clues: List<Int>): List<Int> {
+        if (clues == listOf(0) || clues.isEmpty()) return listOf(0)
+        val out = mutableListOf<Int>()
+        fun place(i: Int, start: Int, mask: Int) {
+            if (i == clues.size) { out += mask; return }
+            val tail = clues.drop(i + 1).sum() + (clues.size - i - 1)
+            val run = clues[i]
+            for (s in start..(length - run - tail)) place(i + 1, s + run + 1, mask or (((1 shl run) - 1) shl s))
+        }
+        place(0, 0, 0); return out
+    }
+    private fun propagate(w: Int, h: Int, rows: List<List<Int>>, cols: List<List<Int>>, state: IntArray): Boolean {
+        var changed: Boolean
+        do {
+            changed = false
+            for (axis in 0..1) {
+                val count = if (axis == 0) h else w; val length = if (axis == 0) w else h
+                for (i in 0 until count) {
+                    fun index(j: Int) = if (axis == 0) i * w + j else j * w + i
+                    val domain = (if (axis == 0) rows[i] else cols[i]).filter { mask ->
+                        (0 until length).all { j -> state[index(j)] == 0 || state[index(j)] == if ((mask and (1 shl j)) != 0) 1 else -1 }
+                    }
+                    if (domain.isEmpty()) return false
+                    for (j in 0 until length) {
+                        val bit = 1 shl j
+                        val v = if (domain.all { it and bit != 0 }) 1 else if (domain.all { it and bit == 0 }) -1 else 0
+                        if (v != 0 && state[index(j)] == 0) { state[index(j)] = v; changed = true }
+                    }
+                }
+            }
+        } while (changed)
+        return true
+    }
+    fun logicalSolve(p: Puzzle): IntArray? {
+        val s = IntArray(p.width * p.height)
+        return if (propagate(p.width, p.height, p.rows.map { patterns(p.width, it) }, p.columns.map { patterns(p.height, it) }, s)) s else null
+    }
+    fun countSolutions(p: Puzzle, limit: Int = 2): Int {
+        val rows = p.rows.map { patterns(p.width, it) }; val cols = p.columns.map { patterns(p.height, it) }
+        fun visit(s: IntArray): Int {
+            if (!propagate(p.width, p.height, rows, cols, s)) return 0
+            val i = s.indexOfFirst { it == 0 }; if (i < 0) return 1
+            var count = 0
+            for (v in listOf(1, -1)) { val t = s.copyOf(); t[i] = v; count += visit(t); if (count >= limit) return limit }
+            return count
+        }
+        return visit(IntArray(p.width * p.height))
+    }
+}
+
+object Generator {
+    /** Rejection sampling with a proof: completed constraint propagation implies a unique
+     * solution, because every deduction holds in all solutions of the clues. */
+    fun generate(width: Int, height: Int, seed: Int): Puzzle {
+        val rng = Random(seed)
+        repeat(1200) {
+            val density = 0.50 + rng.nextDouble() * 0.32
+            val data = BooleanArray(width * height) { rng.nextDouble() < density }
+            val p = Puzzle(width, height, data, seed)
+            val solved = Solver.logicalSolve(p)
+            if (solved != null && solved.none { it == 0 } && solved.indices.all { (solved[it] == 1) == data[it] }) return p
+        }
+        // Deterministic, nonempty nested strips. Every row is fixed by its one full run.
+        val p = Puzzle(width, height, BooleanArray(width * height) { i -> i / width % 3 != 1 }, seed)
+        check(Solver.logicalSolve(p)!!.none { it == 0 }); return p
+    }
+    fun checkpoint() = Puzzle(5, 5, listOf("01110", "11111", "11111", "01110", "00100").joinToString("").map { it == '1' }.toBooleanArray(), 0)
+}
+
+class Game(val puzzle: Puzzle) {
+    val marks = IntArray(puzzle.cells.size) // 0 unknown, 1 fill, -1 cross
+    var mistakes = 0; private set
+    var won = false; private set
+    val lost get() = mistakes >= 3
+    fun mark(index: Int, fill: Boolean): Boolean {
+        if (index !in marks.indices || won || lost) return false
+        val value = if (fill) 1 else -1
+        if (marks[index] == value) return false
+        if (puzzle.cells[index] != fill) { mistakes++; return true }
+        marks[index] = value
+        won = puzzle.cells.indices.all { !puzzle.cells[it] || marks[it] == 1 }
+        return true
+    }
+    fun rowDone(y: Int) = (0 until puzzle.width).all { x -> puzzle.cells[y*puzzle.width+x] == (marks[y*puzzle.width+x] == 1) }
+    fun columnDone(x: Int) = (0 until puzzle.height).all { y -> puzzle.cells[y*puzzle.width+x] == (marks[y*puzzle.width+x] == 1) }
+}

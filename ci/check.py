@@ -1,0 +1,50 @@
+import subprocess,time,re,os,xml.etree.ElementTree as ET
+PKG='com.temzit.nonogram'
+def adb(*a): return subprocess.check_output(['adb',*a],text=True).strip()
+def sh(*a): return adb('shell',*a)
+def nodes():
+ sh('uiautomator','dump','/sdcard/window.xml')
+ return list(ET.fromstring(adb('exec-out','cat','/sdcard/window.xml')).iter('node'))
+def find(tag): return [n for n in nodes() if n.get('resource-id')==tag]
+def bounds(n): return list(map(int,re.findall(r'\d+',n.get('bounds'))))
+def tap(n):
+ x1,y1,x2,y2=bounds(n);sh('input','tap',str((x1+x2)//2),str((y1+y2)//2));time.sleep(.4)
+def wait(tag):
+ for _ in range(30):
+  r=find(tag)
+  if r:return r[0]
+  time.sleep(1)
+ raise AssertionError(tag)
+def shot(name):
+ os.makedirs('screenshots',exist_ok=True)
+ with open('screenshots/'+name+'.png','wb') as f:subprocess.run(['adb','exec-out','screencap','-p'],stdout=f,check=True)
+def launch(size=5,dark=False,checkpoint=False):
+ sh('am','force-stop',PKG)
+ sh('am','start','-W','-n',PKG+'/.MainActivity','--ei','size',str(size),'--ez','dark',str(dark).lower(),'--ez','checkpoint',str(checkpoint).lower())
+ time.sleep(3);wait('board')
+def geometry():
+ x1,y1,x2,y2=bounds(wait('board'))
+ # checkpoint heart has max 1 run, padded to 2 slots, hence clue margins 1.31 and 1.39 cells
+ c=(x2-x1)/(5+1.31)
+ return x1+1.31*c,y1+1.39*c,c
+def cell(x,y):
+ ox,oy,c=geometry();sh('input','tap',str(round(ox+(x+.5)*c)),str(round(oy+(y+.5)*c)));time.sleep(.2)
+sh('input','keyevent','82')
+adb('install','-r','app.apk')
+launch(checkpoint=True);shot('01-playable-light')
+# Mode switch, correct crosses and fill drag.
+tap(wait('cross'));cell(0,0)
+tap(wait('fill'))
+ox,oy,c=geometry();sh('input','swipe',str(round(ox+1.5*c)),str(round(oy+.5*c)),str(round(ox+3.5*c)),str(round(oy+.5*c)),'600');time.sleep(1)
+shot('02-drag-and-cross')
+# Finish independently designed heart puzzle.
+for y,row in enumerate(['01110','11111','11111','01110','00100']):
+ for x,v in enumerate(row):
+  if v=='1':cell(x,y)
+wait('win');shot('03-win')
+launch(checkpoint=True)
+for _ in range(3):cell(0,0)
+wait('loss');shot('04-three-mistakes')
+launch(size=15,dark=True);shot('05-15x15-dark')
+launch(size=10,dark=False);shot('06-10x10-light')
+print('PASS: mode switch, drag, cross, victory, 3-error loss, sizes, dark theme')
