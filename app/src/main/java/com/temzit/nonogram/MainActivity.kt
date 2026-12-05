@@ -50,14 +50,14 @@ class MainActivity : ComponentActivity() {
                         var fill by remember { mutableStateOf(true) }
                         fun restart(n: Int=size) { size=n; serial++; game=Game(Generator.generate(n,n,1700+serial)); revision++ }
                         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal=18.dp), horizontalAlignment=Alignment.CenterHorizontally) {
-                            Row(Modifier.fillMaxWidth().padding(top=18.dp,bottom=6.dp),verticalAlignment=Alignment.CenterVertically) {
+                            Row(Modifier.fillMaxWidth().padding(top=8.dp,bottom=4.dp),verticalAlignment=Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text("نونوغرام",style=MaterialTheme.typography.headlineLarge,fontWeight=FontWeight.Bold)
                                     Text("من الأرقام تولد الصورة",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 TextButton(onClick={ dark=!isDark; themeSet=true },modifier=Modifier.testTag("theme")) { Text(if(isDark) "فاتح ☀" else "داكن ☾") }
                             }
-                            Row(Modifier.fillMaxWidth().padding(vertical=18.dp),horizontalArrangement=Arrangement.SpaceBetween) {
+                            Row(Modifier.fillMaxWidth().padding(vertical=8.dp),horizontalArrangement=Arrangement.SpaceBetween) {
                                 Text("${size} × ${size}",fontWeight=FontWeight.Bold)
                                 Text("♥ ".repeat((3-game.mistakes).coerceAtLeast(0))+"♡ ".repeat(game.mistakes),color=Color(0xFFCB5A6C),modifier=Modifier.testTag("lives"))
                                 Text("الأخطاء ${game.mistakes}/3",modifier=Modifier.testTag("mistakes"))
@@ -65,14 +65,14 @@ class MainActivity : ComponentActivity() {
                             Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                                 for(n in listOf(5,10,15)) FilterChip(selected=size==n,onClick={restart(n)},label={Text("$n × $n")},modifier=Modifier.testTag("size_$n"))
                             }
-                            Spacer(Modifier.weight(1f))
+                            Spacer(Modifier.height(8.dp))
                             Text(if(fill) "املأ الخلايا لتكشف الصورة" else "ضع × في الخلايا الفارغة",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.height(14.dp))
-                            key(game) { Board(game, revision, fill, isDark) { revision++ } }
+                            key(game) { Board(game, revision, fill, isDark, Modifier.weight(1f)) { revision++ } }
                             Spacer(Modifier.height(18.dp))
                             Text("كل رقم يصف مجموعة متصلة. اترك خلية بين مجموعتين.",style=MaterialTheme.typography.bodySmall,textAlign=TextAlign.Center,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                            Spacer(Modifier.weight(1f))
-                            Surface(shape=RoundedCornerShape(30.dp),color=MaterialTheme.colorScheme.primaryContainer,modifier=Modifier.fillMaxWidth().padding(bottom=22.dp)) {
+                            Spacer(Modifier.height(8.dp))
+                            Surface(shape=RoundedCornerShape(30.dp),color=MaterialTheme.colorScheme.primaryContainer,modifier=Modifier.fillMaxWidth().padding(bottom=10.dp)) {
                                 Row(Modifier.padding(10.dp),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
                                     Button(onClick={fill=true},colors=ButtonDefaults.buttonColors(containerColor=if(fill) MaterialTheme.colorScheme.primary else Color.Transparent,contentColor=if(fill) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer),modifier=Modifier.testTag("fill")) { Text("■ تعبئة") }
                                     Button(onClick={fill=false},colors=ButtonDefaults.buttonColors(containerColor=if(!fill) MaterialTheme.colorScheme.primary else Color.Transparent,contentColor=if(!fill) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer),modifier=Modifier.testTag("cross")) { Text("× فارغ") }
@@ -91,7 +91,7 @@ class MainActivity : ComponentActivity() {
 /** Board coordinates intentionally stay LTR: clues live above and left of a mathematical grid.
  * Arabic UI around it remains RTL. Drawing and hit testing share exactly the same transform. */
 @Composable
-fun Board(game: Game, revision: Int, fill: Boolean, dark: Boolean, changed: () -> Unit) {
+fun Board(game: Game, revision: Int, fill: Boolean, dark: Boolean, modifier: Modifier, changed: () -> Unit) {
     val p=game.puzzle
     val fg=if(dark) Color(0xFFE4F3EE) else Color(0xFF153B3B)
     val muted=if(dark) Color(0xFF637D7B) else Color(0xFFA8B8B2)
@@ -101,13 +101,14 @@ fun Board(game: Game, revision: Int, fill: Boolean, dark: Boolean, changed: () -
     val rowSlots=p.rows.maxOf { it.size }.coerceAtLeast(2)
     val colSlots=p.columns.maxOf { it.size }.coerceAtLeast(2)
     val left=rowSlots*0.48f+0.35f; val top=colSlots*0.52f+0.35f
-    BoxWithConstraints(Modifier.fillMaxWidth().testTag("board")) {
+    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment=Alignment.Center) {
         val widthPx=with(LocalDensity.current) { maxWidth.toPx() }
-        val cell=widthPx/(p.width+left)
+        val cell=minOf(widthPx/(p.width+left),with(LocalDensity.current) { maxHeight.toPx() }/(p.height+top))
+        val boardWidth=with(LocalDensity.current) { (cell*(p.width+left)).toDp() }
         val height=with(LocalDensity.current) { (cell*(p.height+top)).toDp() }
         fun hit(o: Offset): Int? { val x=((o.x/cell)-left).toInt(); val y=((o.y/cell)-top).toInt(); return if(o.x>=left*cell && o.y>=top*cell && x in 0 until p.width && y in 0 until p.height) y*p.width+x else null }
         val currentFill by rememberUpdatedState(fill)
-        Canvas(Modifier.fillMaxWidth().height(height)
+        Canvas(Modifier.width(boardWidth).height(height).testTag("board")
             .pointerInput(game) { detectTapGestures { o -> hit(o)?.let { if(game.mark(it,currentFill)) changed() } } }
             .pointerInput(game) { var last=-1; detectDragGestures(onDragStart={o-> last=-1; hit(o)?.let { last=it; if(game.mark(it,currentFill)) changed() } }, onDrag={change,_->change.consume();hit(change.position)?.let { if(it!=last) { last=it; if(game.mark(it,currentFill)) changed() } } }) }) {
             @Suppress("UNUSED_VARIABLE") val observe=revision
