@@ -38,6 +38,11 @@ class MainActivity : ComponentActivity() {
         val prefs=getSharedPreferences("nonogram", MODE_PRIVATE)
         val checkpoint = intent.getBooleanExtra("checkpoint", false)
         val initial = intent.getIntExtra("size", prefs.getInt("last_size",5)).coerceIn(5,15)
+        val cal=java.util.Calendar.getInstance()
+        fun keyOf(c: java.util.Calendar)="%04d%02d%02d".format(c.get(java.util.Calendar.YEAR),c.get(java.util.Calendar.MONTH)+1,c.get(java.util.Calendar.DAY_OF_MONTH))
+        val todayKey=keyOf(cal)
+        val yesterdayKey=keyOf((cal.clone() as java.util.Calendar).apply{add(java.util.Calendar.DAY_OF_MONTH,-1)})
+        val dailySeed=Daily.seedFor(cal.get(java.util.Calendar.YEAR),cal.get(java.util.Calendar.MONTH)+1,cal.get(java.util.Calendar.DAY_OF_MONTH))
         setContent {
             var dark by remember { mutableStateOf(intent.getBooleanExtra("dark", prefs.getBoolean("dark",false))) }
             val system = isSystemInDarkTheme()
@@ -65,13 +70,33 @@ class MainActivity : ComponentActivity() {
                         var autoCross by remember { mutableStateOf(prefs.getBoolean("auto_cross",false)) }
                         var timer by remember { mutableStateOf(prefs.getBoolean("timer",false)) }
                         var seconds by remember { mutableIntStateOf(if(checkpoint)0 else prefs.getInt("seconds_$size",0)) }
+                        var daily by remember { mutableStateOf(false) }
+                        var showStats by remember { mutableStateOf(false) }
                         LaunchedEffect(game,timer,game.won,game.lost) { while(timer && !game.won && !game.lost) { kotlinx.coroutines.delay(1000);seconds++ } }
+                        LaunchedEffect(game,game.won,game.lost) {
+                            if(!checkpoint && !game.counted && (game.won||game.lost)) {
+                                game.counted=true
+                                if(game.won) {
+                                    prefs.edit().putInt("wins_$size",prefs.getInt("wins_$size",0)+1).apply()
+                                    if(timer) { val b=prefs.getInt("best_$size",0); if(b==0||seconds<b) prefs.edit().putInt("best_$size",seconds).apply() }
+                                    if(daily) {
+                                        val streak=if(prefs.getString("last_daily","")==todayKey) prefs.getInt("streak",0) else if(prefs.getString("last_daily","")==yesterdayKey) prefs.getInt("streak",0)+1 else 1
+                                        prefs.edit().putBoolean("daily_done_$todayKey",true).putString("last_daily",todayKey).putInt("streak",streak).apply()
+                                    }
+                                } else prefs.edit().putInt("losses_$size",prefs.getInt("losses_$size",0)+1).apply()
+                            }
+                        }
                         SideEffect {
                             game.autoCross=autoCross
-                            if(!checkpoint) prefs.edit().putInt("last_size",size).putString("puzzle_$size",game.puzzle.cells.joinToString(""){if(it)"1" else "0"}).putInt("seed_$size",game.puzzle.seed).putString("marks_$size",game.marks.joinToString(",")).putInt("errors_$size",game.mistakes).putInt("seconds_$size",seconds).apply()
+                            if(!checkpoint && !daily) {
+                                val e=prefs.edit().putInt("last_size",size)
+                                if(game.won||game.lost) e.remove("puzzle_$size").remove("marks_$size").remove("errors_$size").remove("seconds_$size")
+                                else e.putString("puzzle_$size",game.puzzle.cells.joinToString(""){if(it)"1" else "0"}).putInt("seed_$size",game.puzzle.seed).putString("marks_$size",game.marks.joinToString(",")).putInt("errors_$size",game.mistakes).putInt("seconds_$size",seconds)
+                                e.apply()
+                            }
                         }
                         var fill by remember { mutableStateOf(true) }
-                        fun restart(n: Int=size) { size=n; serial++; seconds=0; game=Game(Generator.generate(n,n,(System.currentTimeMillis()%Int.MAX_VALUE).toInt())); revision++ }
+                        fun restart(n: Int=size) { size=n; serial++; seconds=0; daily=false; game=Game(Generator.generate(n,n,(System.currentTimeMillis()%Int.MAX_VALUE).toInt())); revision++ }
                         @Suppress("UNUSED_VARIABLE") val screenRevision = revision
                         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), horizontalAlignment=Alignment.CenterHorizontally) {
                             Row(Modifier.fillMaxWidth().padding(horizontal=16.dp).padding(top=8.dp,bottom=4.dp),verticalAlignment=Alignment.CenterVertically) {
@@ -116,8 +141,15 @@ class MainActivity : ComponentActivity() {
                             TextButton(onClick={themeSet=false;prefs.edit().remove("dark").apply()}){Text("السمة حسب النظام")}
                             TextButton(onClick={if(game.hint(true))revision++;settings=false}){Text("كشف سطر")}
                             TextButton(onClick={if(game.clear())revision++;settings=false}){Text("مسح العلامات (الأخطاء تبقى)")}
+                            TextButton(onClick={daily=true;seconds=0;serial++;game=Game(Generator.generate(size,size,dailySeed));settings=false},modifier=Modifier.testTag("daily")){Text(if(prefs.getBoolean("daily_done_$todayKey",false)) "لغز اليوم ✓" else "لغز اليوم")}
+                            TextButton(onClick={settings=false;showStats=true},modifier=Modifier.testTag("stats")){Text("الإحصائيات")}
                             Text("الأخطاء تكشف فور حدوثها. التراجع لا يعيد الأرواح.",style=MaterialTheme.typography.bodySmall)
                         }},confirmButton={TextButton(onClick={settings=false}){Text("تم")}})
+                        if(showStats) AlertDialog(onDismissRequest={showStats=false},title={Text("الإحصائيات")},text={Column {
+                            for(n in listOf(5,10,15)) { val w=prefs.getInt("wins_$n",0);val l=prefs.getInt("losses_$n",0);val bt=prefs.getInt("best_$n",0)
+                                Text("$n × $n: الفوز $w، الخسارة $l"+(if(bt>0) "، أفضل وقت ${bt/60}:${(bt%60).toString().padStart(2,'0')}" else "")) }
+                            Text("سلسلة لغز اليوم: ${prefs.getInt("streak",0)}"+(if(prefs.getBoolean("daily_done_$todayKey",false)) " (اليوم ✓)" else ""))
+                        }},confirmButton={TextButton(onClick={showStats=false}){Text("تم")}})
                         if(game.won || game.lost) AlertDialog(onDismissRequest={},title={Text(if(game.won) "أحسنت! اكتملت الصورة" else "انتهت المحاولة")},text={Text(if(game.won) "حللت اللغز. هل أنت مستعد للصورة التالية؟" else "ثلاثة أخطاء. جرّب لغزا جديدا وخذ وقتك مع الأرقام.")},confirmButton={TextButton(onClick={restart()},modifier=Modifier.testTag("result_new")){Text("لغز جديد")}},modifier=Modifier.testTag(if(game.won) "win" else "loss"))
                     }
                 }

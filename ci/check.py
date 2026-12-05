@@ -84,3 +84,20 @@ sh('am','start','-W','-n',PKG+'/.MainActivity','--ei','size','5')
 time.sleep(3);wait('board');shot('12-resumed')
 assert any(re.match('^\\d+:\\d\\d$',n.get('text') or '') for n in nodes()), 'timer setting persisted across restart'
 print('PASS: hint, undo/redo, settings, timer, resume')
+# Stage4: stats + daily.
+launch(size=5)
+for _ in range(26):
+    if find('win'): break
+    tap(wait('hint'))
+wait('win');shot('13-stats-win')
+tap(wait('result_new'))
+tap(wait('settings'))
+tap([n for n in nodes() if n.get('text')=='الإحصائيات'][0])
+assert any('الفوز 1' in (n.get('text') or '') for n in nodes()), 'stats show one 5x5 win'
+shot('14-stats')
+tap([n for n in nodes() if n.get('text')=='تم'][0])
+tap(wait('settings'))
+tap([n for n in nodes() if (n.get('text') or '').startswith('لغز اليوم')][0])
+time.sleep(1);wait('board');shot('15-daily')
+assert any(n.get('text')=='الأخطاء 0/3' for n in nodes()), 'daily starts fresh'
+print('PASS: stats, daily')

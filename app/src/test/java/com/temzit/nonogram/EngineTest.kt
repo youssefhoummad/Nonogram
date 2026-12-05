@@ -57,4 +57,11 @@ class EngineTest {
   val wrong=p.cells.indices.first{!p.cells[it]}
   g2.mark(wrong,true);assertEquals(1,g2.mistakes);assertFalse(g2.canUndo);assertEquals(0,g2.marks[wrong])
  }
+ @Test fun dailySeedDeterministic() {
+  assertEquals(Daily.seedFor(2026,12,5),Daily.seedFor(2026,12,5))
+  assertNotEquals(Daily.seedFor(2026,12,5),Daily.seedFor(2026,12,6))
+  val a=Generator.generate(10,10,Daily.seedFor(2026,12,5))
+  val b=Generator.generate(10,10,Daily.seedFor(2026,12,5))
+  assertTrue(a.cells.indices.all{a.cells[it]==b.cells[it]})
+ }
 }

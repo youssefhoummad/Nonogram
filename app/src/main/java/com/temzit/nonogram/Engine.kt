@@ -15,6 +15,8 @@ data class Puzzle(val width: Int, val height: Int, val cells: BooleanArray, val 
     }
 }
 
+object Daily { fun seedFor(year: Int, month: Int, day: Int) = year * 372 + month * 31 + day }
+
 /** Independent line-domain solver. A cell is deduced only when every compatible
  * placement in a row or column agrees. No branch choice enters logicalSolve. */
 object Solver {
@@ -93,6 +95,7 @@ class Game(val puzzle: Puzzle) {
     var won = false; private set
     val lost get() = mistakes >= 3
     var autoCross = false
+    var counted = false
     private data class Snapshot(val marks: IntArray)
     private val undo = mutableListOf<Snapshot>()
     private val redo = mutableListOf<Snapshot>()
