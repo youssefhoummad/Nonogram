@@ -5,7 +5,9 @@ def sh(*a): return adb('shell',*a)
 def nodes():
  sh('uiautomator','dump','/sdcard/window.xml')
  return list(ET.fromstring(adb('exec-out','cat','/sdcard/window.xml')).iter('node'))
-def find(tag): return [n for n in nodes() if n.get('resource-id')==tag]
+def find(tag):
+ labels={'win':'أحسنت! اكتملت الصورة','loss':'انتهت المحاولة'}
+ return [n for n in nodes() if n.get('resource-id')==tag or tag in labels and n.get('text')==labels[tag]]
 def bounds(n): return list(map(int,re.findall(r'\d+',n.get('bounds'))))
 def tap(n):
  x1,y1,x2,y2=bounds(n);sh('input','tap',str((x1+x2)//2),str((y1+y2)//2));time.sleep(.4)
