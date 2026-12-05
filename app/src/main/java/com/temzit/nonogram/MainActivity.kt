@@ -49,6 +49,7 @@ class MainActivity : ComponentActivity() {
                         var revision by remember { mutableIntStateOf(0) }
                         var fill by remember { mutableStateOf(true) }
                         fun restart(n: Int=size) { size=n; serial++; game=Game(Generator.generate(n,n,1700+serial)); revision++ }
+                        @Suppress("UNUSED_VARIABLE") val screenRevision = revision
                         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal=18.dp), horizontalAlignment=Alignment.CenterHorizontally) {
                             Row(Modifier.fillMaxWidth().padding(top=8.dp,bottom=4.dp),verticalAlignment=Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
