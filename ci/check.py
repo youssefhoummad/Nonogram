@@ -62,3 +62,25 @@ tap(wait('zoom_reset'));shot('09-15x15-reset')
 assert any(n.get('text')=='100%' for n in nodes()), 'fit reset'
 launch(size=10,dark=False);shot('06-10x10-light')
 print('PASS: mode switch, drag, cross, victory, 3-error loss, sizes, dark theme')
+# Stage3: undo/redo/hint/settings/timer/resume.
+launch(size=5)
+tap(wait('hint'));shot('10-hint')
+assert any(n.get('text')=='الأخطاء 0/3' for n in nodes()), 'hint causes no mistakes'
+tap(wait('undo'));tap(wait('redo'))
+tap(wait('settings'))
+assert any(n.get('text')=='المؤقت' for n in nodes()), 'settings shows timer'
+assert any(n.get('text')=='شطب السطور المكتملة' for n in nodes()), 'settings shows auto-cross'
+shot('11-settings')
+t=[n for n in nodes() if n.get('text')=='المؤقت'][0]
+x1,y1,x2,y2=bounds(t)
+# RTL row: the switch sits left of the label's weighted space.
+sh('input','tap',str(x1-40),str((y1+y2)//2));time.sleep(.6)
+tap([n for n in nodes() if n.get('text')=='تم'][0])
+assert any(re.match('^\\d+:\\d\\d$',n.get('text') or '') for n in nodes()), 'timer visible after enabling'
+time.sleep(2)
+tap(wait('hint'));time.sleep(.5)
+sh('am','force-stop',PKG)
+sh('am','start','-W','-n',PKG+'/.MainActivity','--ei','size','5')
+time.sleep(3);wait('board');shot('12-resumed')
+assert any(re.match('^\\d+:\\d\\d$',n.get('text') or '') for n in nodes()), 'timer setting persisted across restart'
+print('PASS: hint, undo/redo, settings, timer, resume')

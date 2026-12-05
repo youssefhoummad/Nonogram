@@ -28,4 +28,33 @@ class EngineTest {
   val win=Game(p);p.cells.indices.filter{p.cells[it]}.forEach{win.mark(it,true)}
   assertTrue(win.won);assertEquals(0,win.mistakes)
  }
+ @Test fun undoRedoHintClearRestore() {
+  val p=Generator.checkpoint();val g=Game(p)
+  val target=p.cells.indices.first{p.cells[it]}
+  assertTrue(g.mark(target,true));assertTrue(g.canUndo)
+  assertTrue(g.undo());assertEquals(0,g.marks[target]);assertTrue(g.canRedo)
+  assertTrue(g.redo());assertEquals(1,g.marks[target])
+  assertTrue(g.hint());assertEquals(0,g.mistakes)
+  assertTrue(g.clear());assertTrue(g.marks.all{it==0})
+  assertTrue(g.undo());assertFalse(g.marks.all{it==0})
+  val saved=g.marks.copyOf()
+  val g2=Game(p);g2.restore(saved,g.mistakes)
+  assertTrue(saved.indices.all{g2.marks[it]==saved[it]});assertEquals(g.mistakes,g2.mistakes)
+ }
+ @Test fun hintsSolveWithoutMistakes() {
+  val g=Game(Generator.generate(5,5,1700))
+  while(!g.won && g.hint()){}
+  assertTrue(g.won);assertEquals(0,g.mistakes)
+  val g2=Game(Generator.generate(5,5,1701))
+  assertTrue(g2.hint(true));assertEquals(0,g2.mistakes)
+ }
+ @Test fun autoCrossAndLifeRules() {
+  val p=Generator.checkpoint();val g=Game(p);g.autoCross=true
+  for(x in 0 until p.width) if(p.cells[x]) g.mark(x,true)
+  assertTrue(g.rowDone(0))
+  for(x in 0 until p.width) assertTrue(p.cells[x] || g.marks[x]==-1)
+  val g2=Game(p)
+  val wrong=p.cells.indices.first{!p.cells[it]}
+  g2.mark(wrong,true);assertEquals(1,g2.mistakes);assertFalse(g2.canUndo);assertEquals(0,g2.marks[wrong])
+ }
 }
