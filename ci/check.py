@@ -50,5 +50,15 @@ launch(checkpoint=True)
 for _ in range(3):cell(0,0)
 wait('loss');shot('04-three-mistakes')
 launch(size=15,dark=True);shot('05-15x15-dark')
+b= bounds(wait('board')); screen=list(map(int,re.findall(r'Physical size: (\d+)x(\d+)',sh('wm','size'))[0]))
+assert b[0]<=1 and b[2]>=screen[0]-1, '15x15 uses full screen width: '+str(b)
+tap(wait('zoom_in'));tap(wait('zoom_in'));shot('07-15x15-zoomed')
+assert any(n.get('text')=='200%' for n in nodes()), 'zoom control'
+tap(wait('pan_mode'));b=bounds(wait('board'))
+sh('input','swipe',str((b[0]+b[2])*3//5),str((b[1]+b[3])//2),str((b[0]+b[2])//3),str(b[1]+20),'600');time.sleep(1)
+shot('08-15x15-panned')
+assert any(n.get('text')=='الأخطاء 0/3' for n in nodes()), 'pan causes no mistakes'
+tap(wait('zoom_reset'));shot('09-15x15-reset')
+assert any(n.get('text')=='100%' for n in nodes()), 'fit reset'
 launch(size=10,dark=False);shot('06-10x10-light')
 print('PASS: mode switch, drag, cross, victory, 3-error loss, sizes, dark theme')

@@ -5,6 +5,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -58,15 +60,15 @@ class MainActivity : ComponentActivity() {
                         var fill by remember { mutableStateOf(true) }
                         fun restart(n: Int=size) { size=n; serial++; game=Game(Generator.generate(n,n,1700+serial)); revision++ }
                         @Suppress("UNUSED_VARIABLE") val screenRevision = revision
-                        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal=18.dp), horizontalAlignment=Alignment.CenterHorizontally) {
-                            Row(Modifier.fillMaxWidth().padding(top=8.dp,bottom=4.dp),verticalAlignment=Alignment.CenterVertically) {
+                        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), horizontalAlignment=Alignment.CenterHorizontally) {
+                            Row(Modifier.fillMaxWidth().padding(horizontal=16.dp).padding(top=8.dp,bottom=4.dp),verticalAlignment=Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text("نونوغرام",style=MaterialTheme.typography.headlineLarge,fontWeight=FontWeight.Bold)
                                     Text("من الأرقام تولد الصورة",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 TextButton(onClick={ dark=!isDark; themeSet=true },modifier=Modifier.testTag("theme")) { Text(if(isDark) "فاتح ☀" else "داكن ☾") }
                             }
-                            Row(Modifier.fillMaxWidth().padding(vertical=8.dp),horizontalArrangement=Arrangement.SpaceBetween) {
+                            Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=8.dp),horizontalArrangement=Arrangement.SpaceBetween) {
                                 Text("${size} × ${size}",fontWeight=FontWeight.Bold)
                                 Text("♥ ".repeat((3-game.mistakes).coerceAtLeast(0))+"♡ ".repeat(game.mistakes),color=Color(0xFFCB5A6C),modifier=Modifier.testTag("lives"))
                                 Text("الأخطاء ${game.mistakes}/3",modifier=Modifier.testTag("mistakes"))
@@ -81,7 +83,7 @@ class MainActivity : ComponentActivity() {
                             Spacer(Modifier.height(18.dp))
                             Text("كل رقم يصف مجموعة متصلة. اترك خلية بين مجموعتين.",style=MaterialTheme.typography.bodySmall,textAlign=TextAlign.Center,color=MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.height(8.dp))
-                            Surface(shape=RoundedCornerShape(30.dp),color=MaterialTheme.colorScheme.primaryContainer,modifier=Modifier.fillMaxWidth().padding(bottom=10.dp)) {
+                            Surface(shape=RoundedCornerShape(30.dp),color=MaterialTheme.colorScheme.primaryContainer,modifier=Modifier.fillMaxWidth().padding(horizontal=16.dp).padding(bottom=10.dp)) {
                                 Row(Modifier.padding(10.dp),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
                                     Button(onClick={fill=true},colors=ButtonDefaults.buttonColors(containerColor=if(fill) MaterialTheme.colorScheme.primary else Color.Transparent,contentColor=if(fill) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer),modifier=Modifier.testTag("fill")) { Text("■ تعبئة") }
                                     Button(onClick={fill=false},colors=ButtonDefaults.buttonColors(containerColor=if(!fill) MaterialTheme.colorScheme.primary else Color.Transparent,contentColor=if(!fill) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer),modifier=Modifier.testTag("cross")) { Text("× فارغ") }
@@ -97,8 +99,9 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** Board coordinates intentionally stay LTR: clues live above and left of a mathematical grid.
- * Arabic UI around it remains RTL. Drawing and hit testing share exactly the same transform. */
+
+/** Clues remain pinned to the top and left as the cell viewport pans. A dedicated
+ * move mode and multi-touch zoom never mutate the game. Coordinates stay LTR. */
 @Composable
 fun Board(game: Game, revision: Int, fill: Boolean, dark: Boolean, modifier: Modifier, changed: () -> Unit) {
     val p=game.puzzle
@@ -107,34 +110,79 @@ fun Board(game: Game, revision: Int, fill: Boolean, dark: Boolean, modifier: Mod
     val grid=if(dark) Color(0xFF50676A) else Color(0xFFA7BBB7)
     val paper=if(dark) Color(0xFF213439) else Color.White
     val clue=if(dark) Color(0xFF193036) else Color(0xFFE6F0EB)
-    val rowSlots=p.rows.maxOf { it.size }.coerceAtLeast(2)
-    val colSlots=p.columns.maxOf { it.size }.coerceAtLeast(2)
-    val left=rowSlots*0.48f+0.35f; val top=colSlots*0.52f+0.35f
-    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment=Alignment.Center) {
-        val widthPx=with(LocalDensity.current) { maxWidth.toPx() }
-        val cell=minOf(widthPx/(p.width+left),with(LocalDensity.current) { maxHeight.toPx() }/(p.height+top))
-        val boardWidth=with(LocalDensity.current) { (cell*(p.width+left)).toDp() }
-        val height=with(LocalDensity.current) { (cell*(p.height+top)).toDp() }
-        fun hit(o: Offset): Int? { val x=((o.x/cell)-left).toInt(); val y=((o.y/cell)-top).toInt(); return if(o.x>=left*cell && o.y>=top*cell && x in 0 until p.width && y in 0 until p.height) y*p.width+x else null }
-        val currentFill by rememberUpdatedState(fill)
-        Canvas(Modifier.width(boardWidth).height(height).testTag("board")
-            .pointerInput(game) { detectTapGestures { o -> hit(o)?.let { if(game.mark(it,currentFill)) changed() } } }
-            .pointerInput(game) { var last=-1; detectDragGestures(onDragStart={o-> last=-1; hit(o)?.let { last=it; if(game.mark(it,currentFill)) changed() } }, onDrag={change,_->change.consume();hit(change.position)?.let { if(it!=last) { last=it; if(game.mark(it,currentFill)) changed() } } }) }) {
-            @Suppress("UNUSED_VARIABLE") val observe=revision
-            val ox=left*cell; val oy=top*cell
-            drawRect(clue,Offset.Zero,Size(size.width,size.height))
-            drawRect(paper,Offset(ox,oy),Size(p.width*cell,p.height*cell))
-            val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL);textAlign=Paint.Align.CENTER;textSize=cell*0.43f }
-            fun number(n:Int,x:Float,y:Float,done:Boolean) { paint.color=(if(done) muted else fg).let { android.graphics.Color.argb((it.alpha*255).toInt(),(it.red*255).toInt(),(it.green*255).toInt(),(it.blue*255).toInt()) }; drawContext.canvas.nativeCanvas.drawText(n.toString(),x,y-(paint.ascent()+paint.descent())/2,paint) }
-            for(y in 0 until p.height) { val nums=p.rows[y]; nums.forEachIndexed { i,n -> number(n,ox-cell*0.3f-(nums.size-1-i)*cell*0.48f,oy+(y+0.5f)*cell,game.rowDone(y)) } }
-            for(x in 0 until p.width) { val nums=p.columns[x]; nums.forEachIndexed { i,n -> number(n,ox+(x+0.5f)*cell,oy-cell*0.3f-(nums.size-1-i)*cell*0.52f,game.columnDone(x)) } }
-            for(y in 0 until p.height) for(x in 0 until p.width) {
-                val v=game.marks[y*p.width+x]; val a=Offset(ox+x*cell,oy+y*cell)
-                if(v==1) drawRoundRect(fg,a+Offset(cell*0.08f,cell*0.08f),Size(cell*0.84f,cell*0.84f),androidx.compose.ui.geometry.CornerRadius(cell*0.09f))
-                if(v==-1) { drawLine(muted,a+Offset(cell*0.30f,cell*0.30f),a+Offset(cell*0.70f,cell*0.70f),cell*0.05f);drawLine(muted,a+Offset(cell*0.70f,cell*0.30f),a+Offset(cell*0.30f,cell*0.70f),cell*0.05f) }
+    var zoom by remember { mutableFloatStateOf(1f) }
+    var pan by remember { mutableStateOf(Offset.Zero) }
+    var moving by remember { mutableStateOf(false) }
+    val currentFill by rememberUpdatedState(fill)
+    Column(modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal=8.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+            TextButton(onClick={moving=!moving},modifier=Modifier.testTag("pan_mode")) { Text(if(moving) "✓ تحريك" else "✥ تحريك") }
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                TextButton(onClick={zoom=(zoom-0.5f).coerceAtLeast(1f);pan=Offset.Zero},modifier=Modifier.testTag("zoom_out")) { Text("−") }
+                Text("${(zoom*100).toInt()}%",style=MaterialTheme.typography.labelMedium,modifier=Modifier.testTag("zoom_value"))
+                TextButton(onClick={zoom=(zoom+0.5f).coerceAtMost(3f)},modifier=Modifier.testTag("zoom_in")) { Text("+") }
             }
-            for(x in 0..p.width) drawLine(grid,Offset(ox+x*cell,oy),Offset(ox+x*cell,oy+p.height*cell),if(x%5==0) 2.5f else 1f)
-            for(y in 0..p.height) drawLine(grid,Offset(ox,oy+y*cell),Offset(ox+p.width*cell,oy+y*cell),if(y%5==0) 2.5f else 1f)
+            TextButton(onClick={zoom=1f;pan=Offset.Zero;moving=false},modifier=Modifier.testTag("zoom_reset")) { Text("ملاءمة") }
+        }
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.Center) {
+            val density=LocalDensity.current
+            val widthPx=with(density){maxWidth.toPx()}
+            val heightPx=with(density){maxHeight.toPx()}
+            val left=p.rows.maxOf{it.size}.coerceAtLeast(2)*0.48f+0.35f
+            val top=p.columns.maxOf{it.size}.coerceAtLeast(2)*0.52f+0.35f
+            val base=if(p.width==15) widthPx/(p.width+left) else minOf(widthPx/(p.width+left),heightPx/(p.height+top))
+            val cw=base*(p.width+left)
+            val ch=minOf(base*(p.height+top),heightPx)
+            val ox=left*base;val oy=top*base
+            val cell=base*zoom
+            fun clamp(o:Offset,z:Float=zoom)=Offset(o.x.coerceIn(minOf(0f,cw-ox-p.width*base*z),0f),o.y.coerceIn(minOf(0f,ch-oy-p.height*base*z),0f))
+            val offset=clamp(pan)
+            fun hit(o:Offset):Int? {
+                if(o.x<ox || o.y<oy || o.x>=cw || o.y>=ch)return null
+                val x=((o.x-ox-offset.x)/cell).toInt();val y=((o.y-oy-offset.y)/cell).toInt()
+                return if(x in 0 until p.width && y in 0 until p.height)y*p.width+x else null
+            }
+            Canvas(Modifier.width(with(density){cw.toDp()}).height(with(density){ch.toDp()}).testTag("board")
+                .pointerInput(game,moving) {
+                    if(moving) detectTransformGestures { centroid,delta,factor,_->
+                        val next=(zoom*factor).coerceIn(1f,3f)
+                        val scale=next/zoom
+                        pan=clamp(Offset((pan.x+ox-centroid.x)*scale+centroid.x-ox+delta.x,(pan.y+oy-centroid.y)*scale+centroid.y-oy+delta.y),next)
+                        zoom=next
+                    } else detectTapGestures { point->hit(point)?.let{if(game.mark(it,currentFill))changed()} }
+                }
+                .pointerInput(game,moving,zoom,offset) {
+                    if(!moving) {
+                        var last=-1
+                        detectDragGestures(onDragStart={point->last=-1;hit(point)?.let{last=it;if(game.mark(it,currentFill))changed()}},onDrag={change,_->
+                            change.consume();hit(change.position)?.let{if(it!=last){last=it;if(game.mark(it,currentFill))changed()}}
+                        })
+                    }
+                }) {
+                @Suppress("UNUSED_VARIABLE") val observe=revision
+                drawRect(clue)
+                clipRect(ox,oy,size.width,size.height) {
+                    drawRect(paper,Offset(ox,oy),Size(size.width-ox,size.height-oy))
+                    for(y in 0 until p.height)for(x in 0 until p.width) {
+                        val v=game.marks[y*p.width+x]
+                        val a=Offset(ox+offset.x+x*cell,oy+offset.y+y*cell)
+                        if(v==1)drawRoundRect(fg,a+Offset(cell*.08f,cell*.08f),Size(cell*.84f,cell*.84f),androidx.compose.ui.geometry.CornerRadius(cell*.09f))
+                        if(v==-1){drawLine(muted,a+Offset(cell*.3f,cell*.3f),a+Offset(cell*.7f,cell*.7f),cell*.05f);drawLine(muted,a+Offset(cell*.7f,cell*.3f),a+Offset(cell*.3f,cell*.7f),cell*.05f)}
+                    }
+                    for(x in 0..p.width)drawLine(grid,Offset(ox+offset.x+x*cell,oy),Offset(ox+offset.x+x*cell,size.height),if(x%5==0)2.5f else 1f)
+                    for(y in 0..p.height)drawLine(grid,Offset(ox,oy+offset.y+y*cell),Offset(size.width,oy+offset.y+y*cell),if(y%5==0)2.5f else 1f)
+                }
+                val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply{typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL);textAlign=Paint.Align.CENTER;textSize=minOf(base*.43f*zoom,base*.64f)}
+                fun number(n:Int,x:Float,y:Float,done:Boolean){val c=if(done)muted else fg;paint.color=android.graphics.Color.argb(255,(c.red*255).toInt(),(c.green*255).toInt(),(c.blue*255).toInt());drawContext.canvas.nativeCanvas.drawText(n.toString(),x,y-(paint.ascent()+paint.descent())/2,paint)}
+                clipRect(0f,oy,ox,size.height){
+                    for(y in 0 until p.height){val nums=p.rows[y];nums.forEachIndexed{i,n->number(n,ox-base*.3f-(nums.size-1-i)*base*.48f,oy+offset.y+(y+.5f)*cell,game.rowDone(y))}}
+                }
+                clipRect(ox,0f,size.width,oy){
+                    for(x in 0 until p.width){val nums=p.columns[x];nums.forEachIndexed{i,n->number(n,ox+offset.x+(x+.5f)*cell,oy-base*.3f-(nums.size-1-i)*base*.52f,game.columnDone(x))}}
+                }
+                drawLine(grid,Offset(ox,oy),Offset(size.width,oy),2f)
+                drawLine(grid,Offset(ox,oy),Offset(ox,size.height),2f)
+            }
         }
     }
 }
