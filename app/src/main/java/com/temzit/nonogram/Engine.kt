@@ -112,7 +112,7 @@ class Game(val puzzle: Puzzle) {
     fun mark(index: Int, fill: Boolean): Boolean {
         if (index !in marks.indices || won || lost) return false
         val value = if(fill) 1 else -1
-        if(marks[index]==value) return false
+        if(marks[index]!=0) return false // already marked (fill or cross): never a mistake
         if(puzzle.cells[index]!=fill) { mistakes++; return true }
         rememberMove(); marks[index]=value; finish(); return true
     }

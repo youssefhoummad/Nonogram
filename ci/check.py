@@ -126,3 +126,11 @@ assert any(n.get('text')=='قلب' or (n.get('text') or '').startswith('قلب')
 tap([n for n in nodes() if (n.get('text') or '') in ('قلب','دائرة','حلقة')][0]);time.sleep(1);wait('board');shot('19-picture-game')
 assert any(n.get('text')=='الأخطاء 0/3' for n in nodes()), 'picture starts fresh'
 print('PASS: picture picker')
+
+# Bugfix: tapping an already-marked cell is never a mistake.
+launch(checkpoint=True)
+tap(wait('fill'));cell(1,0);cell(1,0)
+tap(wait('cross'));cell(1,0);cell(0,0);cell(0,0);tap(wait('fill'));cell(0,0)
+assert any(n.get('text')=='الأخطاء 0/3' for n in nodes()), 'tapping marked cells is not a mistake'
+shot('20-retap-no-mistake')
+print('PASS: retap marked cells')

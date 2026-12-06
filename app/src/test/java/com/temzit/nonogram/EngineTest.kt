@@ -74,4 +74,13 @@ class EngineTest {
    assertTrue(pic.id,s.none{it==0});assertEquals(pic.id,1,Solver.countSolutions(p))
   }
  }
+ @Test fun tappingMarkedCellIsNeverAMistake() {
+  val p=Generator.checkpoint();val g=Game(p)
+  val f=p.cells.indices.first{p.cells[it]};val e=p.cells.indices.first{!p.cells[it]}
+  g.mark(f,true);g.mark(e,false)
+  assertFalse(g.mark(f,false));assertFalse(g.mark(f,true))
+  assertFalse(g.mark(e,true));assertFalse(g.mark(e,false))
+  assertEquals(0,g.mistakes);assertEquals(1,g.marks[f]);assertEquals(-1,g.marks[e])
+  assertTrue(g.mark(p.cells.indices.first{!p.cells[it]&&it!=e},true));assertEquals(1,g.mistakes)
+ }
 }
