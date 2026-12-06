@@ -118,6 +118,7 @@ class MainActivity : ComponentActivity() {
                             }
                             Row(Modifier.fillMaxWidth().padding(horizontal=8.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
                                 TextButton(onClick={settings=true},modifier=Modifier.testTag("settings")){Text("الإعدادات")}
+                                TextButton(onClick={restart()},modifier=Modifier.testTag("new")){Text("جديد")}
                                 if(timer) Text("${seconds/60}:${(seconds%60).toString().padStart(2,'0')}",style=MaterialTheme.typography.labelMedium)
                                 TextButton(onClick={if(game.hint())revision++},modifier=Modifier.testTag("hint")){Text("تلميح")}
                                 TextButton(onClick={if(game.undo())revision++},enabled=game.canUndo,modifier=Modifier.testTag("undo")){Text("↶")}
@@ -136,7 +137,6 @@ class MainActivity : ComponentActivity() {
                                 Row(Modifier.padding(4.dp),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
                                     Button(onClick={fill=true},colors=ButtonDefaults.buttonColors(containerColor=if(fill) MaterialTheme.colorScheme.primary else Color.Transparent,contentColor=if(fill) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer),modifier=Modifier.testTag("fill")) { Text("■ تعبئة") }
                                     Button(onClick={fill=false},colors=ButtonDefaults.buttonColors(containerColor=if(!fill) MaterialTheme.colorScheme.primary else Color.Transparent,contentColor=if(!fill) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer),modifier=Modifier.testTag("cross")) { Text("× فارغ") }
-                                    TextButton(onClick={restart()},modifier=Modifier.testTag("new")) { Text("جديد") }
                                 }
                             }
                         }
