@@ -92,6 +92,29 @@ for name,v in handart2.H10.items():
     cf=colors.H(name if name!='وجه غامز' else 'وجه مبتسم',10)
     cols=[cf(x,y) for y in range(10) for x in range(10)]
     put(name,10,g,cols,True)
+
+import handart3
+for name,(cat,rows,cmap) in handart3.ART.items():
+    n=len(rows)
+    assert all(len(r)==n for r in rows),(name,[len(r) for r in rows])
+    g=[''.join('0' if ch=='.' else '1' for ch in r) for r in rows]
+    cols=[cmap.get(ch,'#000000') for r in rows for ch in r]
+    cat_of[name]=cat
+    if not unique_logical(g):
+        done=False
+        for y in range(n-1,-1,-1):
+            for x in range(n):
+                h=[list(r) for r in g];h[y][x]='1' if h[y][x]=='0' else '0';h=[''.join(r) for r in h]
+                if any('1' not in r for r in h) or any('1' not in ''.join(h[j][i] for j in range(n)) for i in range(n)): continue
+                nb=[(x+dx,y+dy) for dx,dy in((1,0),(-1,0),(0,1),(0,-1)) if 0<=x+dx<n and 0<=y+dy<n]
+                if h[y][x]=='1' and not any(g[b][a]=='1' for a,b in nb): continue
+                if unique_logical(h):
+                    print('tweaked',name,x,y);k=y*n+x
+                    if g[y][x]=='0': cols[k]=cols[[i for i,c in enumerate(''.join(g)) if c=='1'][0]]
+                    g=h;done=True;break
+            if done:break
+        if not done: print('NONUNIQUE',name);continue
+    if not put(name,n,g,cols,True): print('rejected',name,log)
 print(len(out),Counter(o['s'] for o in out),dict(log))
 open('../app/src/main/assets/packs.txt','w',encoding='utf-8').write(''.join(f"{o['c']}|{o['n']}|{o['s']}|{o['b']}|{o['p']}|{o['d']}\n" for o in out))
 print('dropped:',sorted(set((n,s) for (n,s),ok in rep.items() if not ok)))
