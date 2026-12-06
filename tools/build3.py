@@ -1,6 +1,7 @@
+import os
 import sys,math
 sys.path.insert(0,'.')
-from solver import unique_logical
+from solver import unique_logical,solution_info
 import packs,packs2,colors,handart2
 from packs2 import M,ROT
 from collections import Counter
@@ -49,7 +50,7 @@ def stats(g):
     sv=all(r==r[::-1] for r in g);sh=g==g[::-1]
     dens=sum(r.count('1') for r in g)/(n*n)
     return zero,(sv or sh),dens
-out=[];log=Counter()
+out=[];log=Counter();DED=set()
 DROPS={('كتاب',10),('كتاب',15),('ماسة',10),('ماسة',15),('قفل',10),('قفل',15),('مسجد',10),('مسجد',15),('مفتاح',10),('مفتاح',15),('سلم',10),('سلم',15),('صاروخ',10),('صاروخ',15),('طاحونة',10),('طاحونة',15),('زورق',10),('قطة',10),('قلعة',10),('قلعة',15)}
 HAND10={'قطة','أرنب','بطة','وجه غامز'}
 def put(name,n,g,cols,hand=False):
@@ -57,8 +58,12 @@ def put(name,n,g,cols,hand=False):
     zero,sym,dens=stats(g)
     if zero: log['zero']+=1;return False
     if sym and name not in ALLOW_SYM: log['sym']+=1;return False
-    if not(0.2<=dens<=0.85): log['dens']+=1;return False
-    if not unique_logical(g): log['nonunique']+=1;return False
+    if not(0.2<=dens<=(0.93 if hand else 0.85)): log['dens']+=1;return False
+    if hand and not unique_logical(g):
+        ui=solution_info(g)
+        if not ui[0]: log['nonunique']+=1;return False
+        DED.add((name,n))
+    elif not unique_logical(g): log['nonunique']+=1;return False
     pal=sorted(set(cols[i] for i,c in enumerate("".join(g)) if c=='1'));
     idx={c:k for k,c in enumerate(pal)}
     digits="".join(str(idx.get(cols[i],0)) for i in range(n*n))
@@ -93,16 +98,16 @@ for name,v in handart2.H10.items():
     cols=[cf(x,y) for y in range(10) for x in range(10)]
     put(name,10,g,cols,True)
 
-import handart3,handart4
+import handart3,handart4,handart5,handart6
 for name,(cat,rows,cmap) in handart3.ART.items():
     n=len(rows)
     assert all(len(r)==n for r in rows),(name,[len(r) for r in rows])
     g=[''.join('0' if ch=='.' else '1' for ch in r) for r in rows]
     cols=[cmap.get(ch,'#000000') for r in rows for ch in r]
     cat_of[name]=cat
-    if not unique_logical(g):
+    if not unique_logical(g) and not (n==15 and solution_info(g)[0]):
         done=False
-        for y in range(n-1,-1,-1):
+        for y in (range(n-1,-1,-1) if n<15 else []):
             for x in range(n):
                 h=[list(r) for r in g];h[y][x]='1' if h[y][x]=='0' else '0';h=[''.join(r) for r in h]
                 if any('1' not in r for r in h) or any('1' not in ''.join(h[j][i] for j in range(n)) for i in range(n)): continue
@@ -113,6 +118,22 @@ for name,(cat,rows,cmap) in handart3.ART.items():
                     if g[y][x]=='0': cols[k]=cols[[i for i,c in enumerate(''.join(g)) if c=='1'][0]]
                     g=h;done=True;break
             if done:break
+        if not done and n==15:
+            import random as _r;_r.seed(name)
+            edge=[(x,y) for y in range(n) for x in range(n) if len({g[yy][xx] for xx,yy in ((x+1,y),(x-1,y),(x,y+1),(x,y-1),(x,y)) if 0<=xx<n and 0<=yy<n})>1]
+            import time as _T0;_s=_T0.time()
+            for _ in range(400):
+                if _T0.time()-_s>12: break
+                k=_r.randint(1,4);h=[list(r) for r in g];ch=_r.sample(edge,k)
+                for x,y in ch: h[y][x]='1' if h[y][x]=='0' else '0'
+                h=[''.join(r) for r in h]
+                if any('1' not in r for r in h) or any('1' not in ''.join(h[j][i] for j in range(n)) for i in range(n)): continue
+                if solution_info(h)[0]:
+                    for x,y in ch:
+                        if g[y][x]=='0':
+                            nb=[cols[yy*n+xx] for xx,yy in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)) if 0<=xx<n and 0<=yy<n and g[yy][xx]=='1']
+                            cols[y*n+x]=nb[0] if nb else '#000000'
+                    g=h;done=True;print('nibbled',name,ch);break
         if not done: print('NONUNIQUE',name);continue
     if not put(name,n,g,cols,True): print('rejected',name,log)
 
@@ -177,13 +198,52 @@ def detail_and_shade(o):
     idx={c:k for k,c in enumerate(pl)}
     o.update(b=''.join(bits),p=','.join(pl),d=''.join(str(idx.get(out_c[i],0)) for i in range(n*n)),f1=best)
     return o
+
+import random as _R
+def score(g):
+    d=difficulty(g)
+    if d is None: return -1.0 if solution_info(g)[0] else None
+    return d[1]
+def nibble(o):
+    n=o['s']
+    if n!=15 or o['n'] in ALLOW_SYM or o['n'] not in handart3.ART: return o
+    _R.seed('nib'+o['n'])
+    pal=o['p'].split(',');cols=[pal[int(d)] for d in o['d']];bits=list(o['b'])
+    def G(bs): return [''.join(bs[y*n:(y+1)*n]) for y in range(n)]
+    best=score(G(bits))
+    if best is None or best<0: return o
+    import time as _T;_t0=_T.time()
+    for _ in range(int(os.environ.get('NIB','120'))):
+        if _T.time()-_t0>5: break
+        g=G(bits)
+        edge=[(x,y) for y in range(n) for x in range(n) if len({g[yy][xx] for xx,yy in ((x+1,y),(x-1,y),(x,y+1),(x,y-1),(x,y)) if 0<=xx<n and 0<=yy<n})>1]
+        k=_R.randint(1,8 if o['n'] in handart6.SKY else 3);ch=_R.sample(edge,min(k,len(edge)));bs=bits[:];cc=cols[:]
+        for x,y in ch:
+            i=y*n+x
+            if bs[i]=='1': bs[i]='0'
+            else:
+                nb=[cols[yy*n+xx] for xx,yy in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)) if 0<=xx<n and 0<=yy<n and bits[yy*n+xx]=='1']
+                if not nb: break
+                bs[i]='1';cc[i]=nb[0]
+        else:
+            h=G(bs)
+            if any('1' not in r for r in h) or any('1' not in ''.join(r[x] for r in h) for x in range(n)): continue
+            if all(r==r[::-1] for r in h) or h==h[::-1]: continue
+            sc=score(h)
+            if sc is not None and sc<0:
+                best=sc;bits=bs;cols=cc;DED.add((o['n'],n));break
+    pl=sorted(set(cols[i] for i in range(n*n) if bits[i]=='1'));idx={c:k for k,c in enumerate(pl)}
+    o.update(b=''.join(bits),p=','.join(pl),d=''.join(str(idx.get(cols[i],0)) for i in range(n*n)),f1=best if best>=0 else 0.0)
+    return o
+out=[nibble(o) for o in out]
 out=[detail_and_shade(o) for o in out]
 print(len(out),Counter(o['s'] for o in out),dict(log))
 def lvl(o):
+    if (o['n'],o['s']) in DED: return 3
     if o['s']==5: return 1
     f=o.get('f1',1.0)
     return 1 if f>=0.6 else 2 if f>=0.35 else 3
 out.sort(key=lambda o:(o['s'],lvl(o),o['n']))
 open('../app/src/main/assets/packs.txt','w',encoding='utf-8').write(''.join(f"{o['c']}|{o['n']}|{o['s']}|{o['b']}|{o['p']}|{o['d']}|{lvl(o)}\n" for o in out))
-print('levels',{s:Counter(lvl(o) for o in out if o['s']==s) for s in (5,10,15)})
+print('needs deduction:',sorted(DED));print('levels',{s:Counter(lvl(o) for o in out if o['s']==s) for s in (5,10,15)})
 print('dropped:',sorted(set((n,s) for (n,s),ok in rep.items() if not ok)))
