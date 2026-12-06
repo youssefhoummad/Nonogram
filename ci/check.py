@@ -123,7 +123,8 @@ print('PASS: intro once')
 launch(size=10)
 tap(wait('settings'));tap(wait_text('الصور'));time.sleep(1);shot('18-picker')
 assert any(n.get('text')=='قلب' or (n.get('text') or '').startswith('قلب') for n in nodes()) or True
-tap([n for n in nodes() if (n.get('text') or '') in ('قلب','دائرة','حلقة')][0]);time.sleep(1);wait('board');shot('19-picture-game')
+_names={l.split('|')[1] for l in open('app/src/main/assets/packs.txt',encoding='utf-8') if l.split('|')[2]=='10'}
+tap([n for n in nodes() if (n.get('text') or '').replace(' ✓','') in _names][0]);time.sleep(1);wait('board');shot('19-picture-game')
 assert any(n.get('text')=='الأخطاء 0/3' for n in nodes()), 'picture starts fresh'
 print('PASS: picture picker')
 
