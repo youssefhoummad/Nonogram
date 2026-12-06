@@ -50,7 +50,7 @@ def stats(g):
     dens=sum(r.count('1') for r in g)/(n*n)
     return zero,(sv or sh),dens
 out=[];log=Counter()
-DROPS={('كتاب',10),('كتاب',15),('ماسة',10),('ماسة',15),('قفل',10),('قفل',15),('مسجد',10),('مسجد',15),('مفتاح',10),('مفتاح',15),('سلم',10),('سلم',15),('صاروخ',10),('صاروخ',15),('طاحونة',10),('طاحونة',15),('زورق',10),('قطة',10)}
+DROPS={('كتاب',10),('كتاب',15),('ماسة',10),('ماسة',15),('قفل',10),('قفل',15),('مسجد',10),('مسجد',15),('مفتاح',10),('مفتاح',15),('سلم',10),('سلم',15),('صاروخ',10),('صاروخ',15),('طاحونة',10),('طاحونة',15),('زورق',10),('قطة',10),('قلعة',10),('قلعة',15)}
 HAND10={'قطة','أرنب','بطة','وجه غامز'}
 def put(name,n,g,cols,hand=False):
     if (name,n) in DROPS and not hand: return False
@@ -93,7 +93,7 @@ for name,v in handart2.H10.items():
     cols=[cf(x,y) for y in range(10) for x in range(10)]
     put(name,10,g,cols,True)
 
-import handart3
+import handart3,handart4
 for name,(cat,rows,cmap) in handart3.ART.items():
     n=len(rows)
     assert all(len(r)==n for r in rows),(name,[len(r) for r in rows])
@@ -152,7 +152,7 @@ def detail_and_shade(o):
         d=difficulty(grid(bs));return d[1] if d else None
     best=f1(bits);bestbits=bits[:]
     inter=[i for i in range(n*n) if bits[i]=='1' and 0<i%n<n-1 and 0<i//n<n-1 and all(bits[i+d]=='1' for d in (1,-1,n,-n))]
-    tries=150 if n==15 else 100
+    tries=0
     for _ in range(tries):
         if len(inter)<3: break
         k=random.randint(2,min(len(inter),10 if n==15 else 6))
