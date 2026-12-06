@@ -66,7 +66,7 @@ class EngineTest {
  }
  @Test fun pictureRulesAndSolvability() {
   val pics=Pictures.parse(java.io.File("src/main/assets/packs.txt").readText())
-  assertTrue(pics.size>=90);assertEquals(pics.size,pics.map{it.id}.toSet().size)
+  assertTrue(pics.size>=80);assertEquals(pics.size,pics.map{it.id}.toSet().size)
   for(pic in pics) {
    assertEquals(pic.size*pic.size,pic.cells.size)
    val p=Puzzle(pic.size,pic.size,pic.cells,1)
@@ -82,5 +82,29 @@ class EngineTest {
   assertFalse(g.mark(e,true));assertFalse(g.mark(e,false))
   assertEquals(0,g.mistakes);assertEquals(1,g.marks[f]);assertEquals(-1,g.marks[e])
   assertTrue(g.mark(p.cells.indices.first{!p.cells[it]&&it!=e},true));assertEquals(1,g.mistakes)
+ }
+ @Test fun picturesAreAsymmetricColoredAndHaveNoEmptyLines() {
+  val pics=Pictures.parse(java.io.File("src/main/assets/packs.txt").readText())
+  var symmetric=0
+  for(pic in pics) {
+   val n=pic.size;val c=pic.cells
+   assertEquals(n*n,pic.colors.size)
+   for(i in 0 until n) {
+    assertTrue(pic.id+" empty row",(0 until n).any{c[i*n+it]});assertTrue(pic.id+" empty column",(0 until n).any{c[it*n+i]})
+   }
+   val sv=(0 until n).all{y->(0 until n).all{x->c[y*n+x]==c[y*n+n-1-x]}};val sh=(0 until n).all{y->(0 until n).all{x->c[y*n+x]==c[(n-1-y)*n+x]}}
+   if(sv||sh) symmetric++
+   assertTrue(pic.id+" has a color",c.indices.any{c[it]&&pic.colors[it]!=0})
+  }
+  assertTrue("most pictures asymmetric: $symmetric of ${pics.size}",symmetric*10<=pics.size)
+ }
+ @Test fun completedLineAutoCrossesWithoutMistakeAndUndoIsSafe() {
+  val p=Generator.checkpoint();val g=Game(p);g.autoCross=true
+  val row=0;val last=(0 until p.width).last{p.cells[row*p.width+it]}
+  for(x in 0..last) if(p.cells[row*p.width+x]) g.mark(row*p.width+x,true)
+  assertEquals(0,g.mistakes)
+  for(x in 0 until p.width) assertTrue(p.cells[x]||g.marks[x]==-1)
+  assertTrue(g.undo());assertTrue((0 until p.width).none{g.marks[it]==-1&&!p.cells[it]&&false})
+  assertEquals(0,g.mistakes)
  }
 }

@@ -2,12 +2,15 @@ package com.temzit.nonogram
 
 import android.content.Context
 
-/** Own picture packs, one line each: category|name|size|bits. Bundled in assets, no network. */
-class Picture(val category: String, val name: String, val size: Int, val cells: BooleanArray) { val id get() = "$category/$name/$size" }
+/** Own picture packs, one line each: category|name|size|bits|palette|colorDigits. Bundled in assets, no network. */
+class Picture(val category: String, val name: String, val size: Int, val cells: BooleanArray, val colors: IntArray) { val id get() = "$category/$name/$size" }
 
 object Pictures {
     fun parse(text: String): List<Picture> = text.lineSequence().filter { it.isNotBlank() }.map { l ->
-        val f = l.split("|"); Picture(f[0], f[1], f[2].toInt(), f[3].map { it == '1' }.toBooleanArray())
+        val f = l.split("|")
+        val palette = f[4].split(",").map { 0xFF000000.toInt() or it.removePrefix("#").toInt(16) }
+        val digits = f[5]
+        Picture(f[0], f[1], f[2].toInt(), f[3].map { it == '1' }.toBooleanArray(), IntArray(digits.length) { palette[digits[it] - '0'] })
     }.toList()
     /** Next picture at this size: prefer unsolved ones and avoid repeating the current one. */
     fun pick(all: List<Picture>, size: Int, done: (String) -> Boolean, avoid: String?): Picture {

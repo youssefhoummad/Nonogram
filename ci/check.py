@@ -142,3 +142,9 @@ for _ in range(26):
     tap(wait('hint'))
 wait('win');time.sleep(4.5);shot('21-win-reveal-dark')
 print('PASS: win reveal')
+
+# Auto-X: completing a line crosses its remaining empty cells, no mistake.
+launch(checkpoint=True)
+for xx in (1,2,3): cell(xx,0)
+shot('22-auto-x-row');assert any(n.get('text')=='الأخطاء 0/3' for n in nodes()), 'auto-x costs no mistake'
+print('PASS: auto-x')

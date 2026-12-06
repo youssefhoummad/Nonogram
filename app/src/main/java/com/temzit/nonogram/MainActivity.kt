@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
                         var game by remember { mutableStateOf(Game(if(checkpoint) Generator.checkpoint() else Puzzle(size,size,startPic!!.cells,startPic.id.hashCode())).also { g -> if(savedPic!=null) prefs.getString("marks_$size",null)?.split(",")?.mapNotNull{it.toIntOrNull()}?.toIntArray()?.takeIf{it.size==size*size}?.let{g.restore(it,prefs.getInt("errors_$size",0))} }) }
                         var revision by remember { mutableIntStateOf(0) }
                         var settings by remember { mutableStateOf(false) }
-                        var autoCross by remember { mutableStateOf(prefs.getBoolean("auto_cross",false)) }
+                        var autoCross by remember { mutableStateOf(prefs.getBoolean("auto_cross",true)) }
                         var timer by remember { mutableStateOf(prefs.getBoolean("timer",false)) }
                         var seconds by remember { mutableIntStateOf(if(checkpoint)0 else prefs.getInt("seconds_$size",0)) }
                         var daily by remember { mutableStateOf(false) }
@@ -170,7 +170,7 @@ class MainActivity : ComponentActivity() {
                             Text("سلسلة لغز اليوم: ${prefs.getInt("streak",0)}"+(if(prefs.getBoolean("daily_done_$todayKey",false)) " (اليوم ✓)" else ""))
                         }},confirmButton={TextButton(onClick={showStats=false}){Text("تم")}})
                         if(game.lost) AlertDialog(onDismissRequest={},title={Text("انتهت المحاولة")},text={Text("ثلاثة أخطاء. جرّب لغزا جديدا وخذ وقتك مع الأرقام.")},confirmButton={TextButton(onClick={restart()},modifier=Modifier.testTag("result_new")){Text("لغز جديد")}},modifier=Modifier.testTag("loss"))
-                        if(game.won) WinReveal(game.puzzle,pics.firstOrNull{it.id==picId}?.name ?: "لغز ${size} × ${size}",isDark,seconds.takeIf{timer}) { restart() }
+                        if(game.won) WinReveal(game.puzzle,pics.firstOrNull{it.id==picId},isDark,seconds.takeIf{timer}) { restart() }
                     }
                 }
             }
@@ -181,11 +181,12 @@ class MainActivity : ComponentActivity() {
 
 /** Win reveal: the solved picture large in a framed card with its name, light confetti in the app palette. */
 @Composable
-fun WinReveal(p: Puzzle, name: String, dark: Boolean, seconds: Int?, onNext: () -> Unit) {
+fun WinReveal(p: Puzzle, pic: Picture?, dark: Boolean, seconds: Int?, onNext: () -> Unit) {
     val top=if(dark) Color(0xFF0E2A2C) else Color(0xFFDFF3EE)
     val bottom=if(dark) Color(0xFF101D21) else Color(0xFFF7FAF8)
     val ink=MaterialTheme.colorScheme.primary
-    val paper=if(dark) Color(0xFF213439) else Color.White
+    val paper=Color(0xFFF6F8F6) // light card in both themes so every picture colour stays visible
+    val name=pic?.name ?: "لغز ${p.width} × ${p.height}"
     val anim = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(Unit) { anim.animateTo(1f, androidx.compose.animation.core.tween(3500, easing = androidx.compose.animation.core.LinearEasing)) }
     val tick = anim.value
@@ -205,7 +206,7 @@ fun WinReveal(p: Puzzle, name: String, dark: Boolean, seconds: Int?, onNext: () 
                 Canvas(Modifier.fillMaxSize().padding(14.dp)) {
                     val c=minOf(size.width/p.width,size.height/p.height)
                     val ox=(size.width-c*p.width)/2; val oy=(size.height-c*p.height)/2
-                    for(y in 0 until p.height) for(x in 0 until p.width) if(p.cells[y*p.width+x]) drawRect(ink,topLeft=Offset(ox+x*c,oy+y*c),size=Size(c+0.5f,c+0.5f))
+                    for(y in 0 until p.height) for(x in 0 until p.width) if(p.cells[y*p.width+x]) drawRect(pic?.colors?.get(y*p.width+x)?.let{Color(it)} ?: ink,topLeft=Offset(ox+x*c,oy+y*c),size=Size(c+0.5f,c+0.5f))
                 }
             }
             Spacer(Modifier.height(16.dp))

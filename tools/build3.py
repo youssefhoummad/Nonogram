@@ -1,0 +1,97 @@
+import sys,math
+sys.path.insert(0,'.')
+from solver import unique_logical
+import packs,packs2,colors,handart2
+from packs2 import M,ROT
+from collections import Counter
+CAT={'أشكال':['قلب','نجمة','مثلث','متوازي أضلاع','إطار','زائد','سهم','هلال','ماسة','بيضة','قمر'],
+'طبيعة':['شمس وسحابة','سحابة ماطرة','قطرة','ورقة','جبل','شجرة','شجرة صنوبر','نخلة','فطر','تفاحة','قمر ونجمة','عنب'],
+'حيوان':['سمكة','قطة','أرنب','بطة','سمكتان','فراشة'],
+'أشياء':[]}
+cat_of={n:c for c,l in CAT.items() for n in l}
+ALLOW_SYM={'إطار','زائد'}
+EXTRA={'قمر':('#9AA3AD',[]),'متوازي أضلاع':(colors.PUR,[]),'سهم':(colors.GREEN,[]),'شجرة صنوبر':colors.COL['شجرة'],'قارب شراعي':colors.COL['زورق'],
+ 'طائرة':('#5A6B80',[]),'صاروخ':(colors.RED,[]),'دراجة':('#333A44',[]),'طاحونة':(colors.BROWN,[]),'قطة':('#B5835A',[]),
+ 'شمس وسحابة':('#F5B820',[(packs.R(.5,.55,.9,.9),'#6FAEE6')]),'سحابة ماطرة':('#6FAEE6',[(packs.R(0,.6,1,1),'#3E8EDE')]),'مثلث':(colors.GREEN,[])}
+def spec(name): return EXTRA.get(name) or colors.COL.get(name) or ('#3F7FD6',[])
+def rot(x,y,deg):
+    a=math.radians(-deg);c,s=math.cos(a),math.sin(a);dx,dy=x-.5,y-.5
+    return .5+dx*c-dy*s,.5+dx*s+dy*c
+BB={}
+def raster(name,n,sx=1.0,sy=1.0,ox=0.0,oy=0.0):
+    f=M[name];deg=ROT[name]
+    bb=BB.get(name)
+    if bb is None:
+        K=120;xs=[];ys=[]
+        for j in range(K):
+            for i in range(K):
+                X,Y=(i+.5)/K,(j+.5)/K
+                u,v=rot(X,Y,deg)
+                if f(u,v): xs.append(X);ys.append(Y)
+        if not xs: return None
+        bb=BB[name]=(min(xs),max(xs),min(ys),max(ys))
+    bx0,bx1,by0,by1=bb
+    base,regs=spec(name)
+    bits=[];cols=[]
+    for y in range(n):
+        for x in range(n):
+            X=(bx0+bx1)/2+((x+.5)/n-.5)*(bx1-bx0)*sx+ox*(bx1-bx0)/n;Y=(by0+by1)/2+((y+.5)/n-.5)*(by1-by0)*sy+oy*(by1-by0)/n
+            u,v=rot(X,Y,deg)
+            on=f(u,v);bits.append('1' if on else '0')
+            c=base
+            for rf,rc in regs:
+                if rf(u,v): c=rc
+            cols.append(c)
+    return bits,cols
+def grid(bits,n): return ["".join(bits[y*n:(y+1)*n]) for y in range(n)]
+def stats(g):
+    n=len(g);zero=any('1' not in r for r in g) or any('1' not in "".join(g[y][x] for y in range(n)) for x in range(n))
+    sv=all(r==r[::-1] for r in g);sh=g==g[::-1]
+    dens=sum(r.count('1') for r in g)/(n*n)
+    return zero,(sv or sh),dens
+out=[];log=Counter()
+DROPS={('كتاب',10),('كتاب',15),('ماسة',10),('ماسة',15),('قفل',10),('قفل',15),('مسجد',10),('مسجد',15),('مفتاح',10),('مفتاح',15),('سلم',10),('سلم',15),('صاروخ',10),('صاروخ',15),('طاحونة',10),('طاحونة',15),('زورق',10),('قطة',10)}
+HAND10={'قطة','أرنب','بطة','وجه غامز'}
+def put(name,n,g,cols,hand=False):
+    if (name,n) in DROPS and not hand: return False
+    zero,sym,dens=stats(g)
+    if zero: log['zero']+=1;return False
+    if sym and name not in ALLOW_SYM: log['sym']+=1;return False
+    if not(0.2<=dens<=0.85): log['dens']+=1;return False
+    if not unique_logical(g): log['nonunique']+=1;return False
+    pal=sorted(set(cols[i] for i,c in enumerate("".join(g)) if c=='1'));
+    idx={c:k for k,c in enumerate(pal)}
+    digits="".join(str(idx.get(cols[i],0)) for i in range(n*n))
+    out.append({'c':cat_of.get(name) or 'أشياء','n':name,'s':n,'b':"".join(g),'p':",".join(pal),'d':digits});return True
+DROP10={'سلم','مظلة'}  # judged unreadable at 10 earlier
+rep=Counter()
+for name in M:
+    for n in (10,15):
+        ok=False
+        for sx,sy,ox,oy in [(a,b,c,d) for a in (1.0,.97,1.03,.94,1.06) for b in (1.0,.97,1.03,.94,1.06) for c in (0,.3,-.3,.6,-.6) for d in (0,.3,-.3,.6,-.6)]:
+            r=raster(name,n,sx,sy,ox,oy)
+            if not r: break
+            g=grid(r[0],n);zero,sym,dens=stats(g)
+            if zero or (sym and name not in ALLOW_SYM) or not(0.2<=dens<=0.85): continue
+            if put(name,n,g,r[1]): ok=True;break
+        rep[(name,n)]=ok
+for name,v in handart2.H5.items():
+    g=[r.replace('#','1').replace('.','0') for r in v.split('/')]
+    cf=colors.H(name if name!='وجه غامز' else 'وجه مبتسم',5)
+    cols=[cf(x,y) for y in range(5) for x in range(5)]
+    put(name,5,g,cols,True)
+for name,v in handart2.H10.items():
+    g=[r.replace('#','1').replace('.','0') for r in v.strip().split("\n")]
+    if not unique_logical(g):
+        for y in range(8,10):
+            for x in range(10):
+                h=[list(r) for r in g];h[y][x]='1' if h[y][x]=='0' else '0';h=[''.join(r) for r in h]
+                if unique_logical(h): g=h;print('tweaked',name,x,y);break
+            else: continue
+            break
+    cf=colors.H(name if name!='وجه غامز' else 'وجه مبتسم',10)
+    cols=[cf(x,y) for y in range(10) for x in range(10)]
+    put(name,10,g,cols,True)
+print(len(out),Counter(o['s'] for o in out),dict(log))
+open('../app/src/main/assets/packs.txt','w',encoding='utf-8').write(''.join(f"{o['c']}|{o['n']}|{o['s']}|{o['b']}|{o['p']}|{o['d']}\n" for o in out))
+print('dropped:',sorted(set((n,s) for (n,s),ok in rep.items() if not ok)))
