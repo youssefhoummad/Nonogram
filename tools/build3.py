@@ -115,6 +115,27 @@ for name,(cat,rows,cmap) in handart3.ART.items():
             if done:break
         if not done: print('NONUNIQUE',name);continue
     if not put(name,n,g,cols,True): print('rejected',name,log)
+
+from PIL import Image
+for name in handart3.UP:
+    cat,rows,cmap=handart3.ART[name]
+    if len(rows)!=10: continue
+    im=Image.new('L',(10,10));px=im.load();cl={}
+    for y,r in enumerate(rows):
+        for x,ch in enumerate(r):
+            if ch!='.': px[x,y]=255;cl[(x,y)]=cmap[ch]
+    big=im.resize((15,15),Image.BICUBIC)
+    g=[];cols=[];bp=big.load()
+    for y in range(15):
+        row=''
+        for x in range(15):
+            on=bp[x,y]>=128;row+='1' if on else '0'
+            sx,sy=min(9,int((x+.5)*10/15)),min(9,int((y+.5)*10/15))
+            c=cl.get((sx,sy)) or next((cl[(sx+dx,sy+dy)] for dx in(0,1,-1) for dy in(0,1,-1) if (sx+dx,sy+dy) in cl),'#000000')
+            cols.append(c)
+        g.append(row)
+    cat_of[name]=cat
+    if not put(name,15,g,cols,True): print('up-rejected',name)
 print(len(out),Counter(o['s'] for o in out),dict(log))
 open('../app/src/main/assets/packs.txt','w',encoding='utf-8').write(''.join(f"{o['c']}|{o['n']}|{o['s']}|{o['b']}|{o['p']}|{o['d']}\n" for o in out))
 print('dropped:',sorted(set((n,s) for (n,s),ok in rep.items() if not ok)))
