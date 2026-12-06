@@ -134,3 +134,12 @@ tap(wait('cross'));cell(1,0);cell(0,0);cell(0,0);tap(wait('fill'));cell(0,0)
 assert any(n.get('text')=='الأخطاء 0/3' for n in nodes()), 'tapping marked cells is not a mistake'
 shot('20-retap-no-mistake')
 print('PASS: retap marked cells')
+
+# Win reveal in dark mode.
+launch(size=5,dark=True)
+for _ in range(26):
+    if find('win'): break
+    tap(wait('hint'))
+wait('win');time.sleep(4.5);shot('21-win-reveal-dark')
+assert any(n.get('text')=='لغز 5 × 5' for n in nodes()), 'win reveal shows picture name'
+print('PASS: win reveal')

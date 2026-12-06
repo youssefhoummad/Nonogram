@@ -170,7 +170,8 @@ class MainActivity : ComponentActivity() {
                                 Text("$n × $n: الفوز $w، الخسارة $l"+(if(bt>0) "، أفضل وقت ${bt/60}:${(bt%60).toString().padStart(2,'0')}" else "")) }
                             Text("سلسلة لغز اليوم: ${prefs.getInt("streak",0)}"+(if(prefs.getBoolean("daily_done_$todayKey",false)) " (اليوم ✓)" else ""))
                         }},confirmButton={TextButton(onClick={showStats=false}){Text("تم")}})
-                        if(game.won || game.lost) AlertDialog(onDismissRequest={},title={Text(if(game.won) "أحسنت! اكتملت الصورة" else "انتهت المحاولة")},text={Text(if(game.won) "حللت اللغز. هل أنت مستعد للصورة التالية؟" else "ثلاثة أخطاء. جرّب لغزا جديدا وخذ وقتك مع الأرقام.")},confirmButton={TextButton(onClick={restart()},modifier=Modifier.testTag("result_new")){Text("لغز جديد")}},modifier=Modifier.testTag(if(game.won) "win" else "loss"))
+                        if(game.lost) AlertDialog(onDismissRequest={},title={Text("انتهت المحاولة")},text={Text("ثلاثة أخطاء. جرّب لغزا جديدا وخذ وقتك مع الأرقام.")},confirmButton={TextButton(onClick={restart()},modifier=Modifier.testTag("result_new")){Text("لغز جديد")}},modifier=Modifier.testTag("loss"))
+                        if(game.won) WinReveal(game.puzzle,pics.firstOrNull{it.id==picId}?.name ?: "لغز ${size} × ${size}",isDark,seconds.takeIf{timer}) { restart() }
                     }
                 }
             }
@@ -178,6 +179,44 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+
+/** Win reveal: the solved picture large in a framed card with its name, light confetti in the app palette. */
+@Composable
+fun WinReveal(p: Puzzle, name: String, dark: Boolean, seconds: Int?, onNext: () -> Unit) {
+    val top=if(dark) Color(0xFF0E2A2C) else Color(0xFFDFF3EE)
+    val bottom=if(dark) Color(0xFF101D21) else Color(0xFFF7FAF8)
+    val ink=MaterialTheme.colorScheme.primary
+    val paper=if(dark) Color(0xFF213439) else Color.White
+    val anim = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(Unit) { anim.animateTo(1f, androidx.compose.animation.core.tween(3500, easing = androidx.compose.animation.core.LinearEasing)) }
+    val tick = anim.value
+    val palette=listOf(Color(0xFF156F68),Color(0xFF8ED9CB),Color(0xFFE9A23B),Color(0xFFCB5A6C),Color(0xFF6C8FD8))
+    Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(top,bottom))).testTag("win")) {
+        Canvas(Modifier.fillMaxSize()) {
+            for(k in 0 until 36) {
+                val fx=((k*37)%100)/100f; val speed=0.6f+((k*13)%5)/10f
+                val y=(((k*29)%100)/100f*0.5f+tick*speed*0.9f)%1f*size.height
+                val w=8.dp.toPx(); drawRect(palette[k%palette.size].copy(alpha=.75f),topLeft=Offset(fx*size.width,y),size=Size(w,w*0.6f))
+            }
+        }
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+            Text("أحسنت! اكتملت الصورة",style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.onBackground)
+            Spacer(Modifier.height(20.dp))
+            Surface(shape=RoundedCornerShape(20.dp),color=paper,shadowElevation=6.dp,modifier=Modifier.fillMaxWidth().aspectRatio(1f)) {
+                Canvas(Modifier.fillMaxSize().padding(14.dp)) {
+                    val c=minOf(size.width/p.width,size.height/p.height)
+                    val ox=(size.width-c*p.width)/2; val oy=(size.height-c*p.height)/2
+                    for(y in 0 until p.height) for(x in 0 until p.width) if(p.cells[y*p.width+x]) drawRect(ink,topLeft=Offset(ox+x*c,oy+y*c),size=Size(c+0.5f,c+0.5f))
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Surface(shape=RoundedCornerShape(30.dp),color=MaterialTheme.colorScheme.primaryContainer) { Text(name,Modifier.padding(horizontal=22.dp,vertical=8.dp),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold) }
+            if(seconds!=null) { Spacer(Modifier.height(8.dp)); Text("الوقت ${seconds/60}:${(seconds%60).toString().padStart(2,'0')}",style=MaterialTheme.typography.bodyMedium) }
+            Spacer(Modifier.height(24.dp))
+            Button(onClick=onNext,modifier=Modifier.testTag("result_new")) { Text("لغز جديد") }
+        }
+    }
+}
 
 @Composable
 fun Intro(onStart: () -> Unit) {
