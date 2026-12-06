@@ -45,7 +45,9 @@ def solve_scene(name,budget):
         scored=[]
         for S in sub:
             bits=['1' if c in S else '0' for c in flat]
-            if ok_lines(G(bits)): scored.append((gpl(G(bits)),bits))
+            if ok_lines(G(bits)):
+                gg=G(bits);edges=sum(1 for y in range(15) for x in range(14) if gg[y][x]!=gg[y][x+1])+sum(1 for y in range(14) for x in range(15) if gg[y][x]!=gg[y+1][x])
+                scored.append((gpl(gg)-edges/60,bits))
         scored.sort(key=lambda t:-t[0]);cands+= [b for _,b in scored[:8]]
     t0=time.time();best=None;bs=None
     for bits in cands:
@@ -56,7 +58,7 @@ def solve_scene(name,budget):
     base=bs or orig
     while time.time()-t0<budget:
         b=base[:] if bs else orig[:]
-        for _ in range(rnd.randint(1,8)):
+        for _ in range(rnd.randint(1,3)):
             i=rnd.randrange(225);b[i]='0' if b[i]=='1' else '1'
         f=sum(1 for c in b if c=='1')/225
         if not .3<=f<=.65: continue
