@@ -95,6 +95,12 @@ class Game(val puzzle: Puzzle) {
     var won = false; private set
     val lost get() = mistakes >= 3
     var autoCross = false
+    /** Display only: after a wrong tap the cell shows its correct answer in red (1 = should be filled, -1 = should stay empty). Never counts as a mark. */
+    val errs = IntArray(puzzle.cells.size)
+    /** Position inside its line for cells just auto-crossed (-1 = none); the board animates them as a sweep, then calls clearSweep(). */
+    val sweepOrder = IntArray(puzzle.cells.size) { -1 }
+    var sweepVersion = 0; private set
+    fun clearSweep() { sweepOrder.fill(-1) }
     var counted = false
     private data class Snapshot(val marks: IntArray)
     private val undo = mutableListOf<Snapshot>()
@@ -104,8 +110,10 @@ class Game(val puzzle: Puzzle) {
     private fun rememberMove() { undo += Snapshot(marks.copyOf()); redo.clear() }
     private fun finish() {
         if(autoCross) {
-            for(y in 0 until puzzle.height) if(rowDone(y)) for(x in 0 until puzzle.width) if(marks[y*puzzle.width+x]==0) marks[y*puzzle.width+x]=-1
-            for(x in 0 until puzzle.width) if(columnDone(x)) for(y in 0 until puzzle.height) if(marks[y*puzzle.width+x]==0) marks[y*puzzle.width+x]=-1
+            var swept=false
+            for(y in 0 until puzzle.height) if(rowDone(y)) for(x in 0 until puzzle.width) if(marks[y*puzzle.width+x]==0) { marks[y*puzzle.width+x]=-1; sweepOrder[y*puzzle.width+x]=x; swept=true }
+            for(x in 0 until puzzle.width) if(columnDone(x)) for(y in 0 until puzzle.height) if(marks[y*puzzle.width+x]==0) { marks[y*puzzle.width+x]=-1; sweepOrder[y*puzzle.width+x]=y; swept=true }
+            if(swept) sweepVersion++
         }
         won = puzzle.cells.indices.all { !puzzle.cells[it] || marks[it] == 1 }
     }
@@ -113,7 +121,7 @@ class Game(val puzzle: Puzzle) {
         if (index !in marks.indices || won || lost) return false
         val value = if(fill) 1 else -1
         if(marks[index]!=0) return false // already marked (fill or cross): never a mistake
-        if(puzzle.cells[index]!=fill) { mistakes++; return true }
+        if(puzzle.cells[index]!=fill) { mistakes++; errs[index]=if(puzzle.cells[index]) 1 else -1; return true }
         rememberMove(); marks[index]=value; finish(); return true
     }
     // Undo changes marks, never refunds a life or bypasses the three-error loss.

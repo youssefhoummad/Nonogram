@@ -112,4 +112,14 @@ class EngineTest {
   assertTrue(g.undo());assertTrue((0 until p.width).none{g.marks[it]==-1&&!p.cells[it]&&false})
   assertEquals(0,g.mistakes)
  }
+ @Test fun wrongTapShowsCorrectAnswerInRedAndAutoCrossSweeps() {
+  val p=Generator.checkpoint();val g=Game(p);g.autoCross=true
+  val e=p.cells.indices.first{!p.cells[it]};val f=p.cells.indices.first{p.cells[it]}
+  g.mark(e,true);assertEquals(-1,g.errs[e]);assertEquals(0,g.marks[e])
+  g.mark(f,false);assertEquals(1,g.errs[f]);assertEquals(0,g.marks[f])
+  val h=Game(p);h.autoCross=true
+  for(x in 0 until p.width) if(p.cells[x]) h.mark(x,true)
+  assertTrue(h.sweepVersion>0);assertTrue((0 until p.width).any{h.sweepOrder[it]>=0})
+  h.clearSweep();assertTrue(h.sweepOrder.all{it<0})
+ }
 }

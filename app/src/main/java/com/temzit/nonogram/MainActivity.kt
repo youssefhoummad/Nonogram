@@ -190,6 +190,8 @@ fun WinReveal(p: Puzzle, pic: Picture?, dark: Boolean, seconds: Int?, onNext: ()
     val anim = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(Unit) { anim.animateTo(1f, androidx.compose.animation.core.tween(3500, easing = androidx.compose.animation.core.LinearEasing)) }
     val tick = anim.value
+    val reveal = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(Unit) { reveal.animateTo(1f, androidx.compose.animation.core.tween(2600, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
     val palette=listOf(Color(0xFF156F68),Color(0xFF8ED9CB),Color(0xFFE9A23B),Color(0xFFCB5A6C),Color(0xFF6C8FD8))
     Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(top,bottom))).testTag("win")) {
         Canvas(Modifier.fillMaxSize()) {
@@ -206,7 +208,14 @@ fun WinReveal(p: Puzzle, pic: Picture?, dark: Boolean, seconds: Int?, onNext: ()
                 Canvas(Modifier.fillMaxSize().padding(14.dp)) {
                     val c=minOf(size.width/p.width,size.height/p.height)
                     val ox=(size.width-c*p.width)/2; val oy=(size.height-c*p.height)/2
-                    for(y in 0 until p.height) for(x in 0 until p.width) if(p.cells[y*p.width+x] || pic?.full==true) drawRect(pic?.colors?.get(y*p.width+x)?.let{Color(it)} ?: ink,topLeft=Offset(ox+x*c,oy+y*c),size=Size(c+0.5f,c+0.5f))
+                    val rev=reveal.value
+                    for(y in 0 until p.height) for(x in 0 until p.width) {
+                        val on=p.cells[y*p.width+x]; if(!on && pic?.full!=true) continue
+                        val col=pic?.colors?.get(y*p.width+x)?.let{Color(it)} ?: ink
+                        val r=if(on) ((rev*1.8f*(p.height+4)-y)/4f).coerceIn(0f,1f) else (((rev-.45f)*1.8f*(p.height+4)-y)/4f).coerceIn(0f,1f)
+                        val shown=if(on) androidx.compose.ui.graphics.lerp(Color(0xFF153B3B),col,r) else col.copy(alpha=r)
+                        if(on || r>0f) drawRect(shown,topLeft=Offset(ox+x*c,oy+y*c),size=Size(c+0.5f,c+0.5f))
+                    }
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -249,6 +258,16 @@ fun Board(game: Game, revision: Int, fill: Boolean, dark: Boolean, modifier: Mod
     val grid=if(dark) Color(0xFF50676A) else Color(0xFFA7BBB7)
     val paper=if(dark) Color(0xFF213439) else Color.White
     val clue=if(dark) Color(0xFF193036) else Color(0xFFE6F0EB)
+    val wrongRed=Color(0xFFD7263D)
+    val sweepAnim = remember { androidx.compose.animation.core.Animatable(1f) }
+    LaunchedEffect(game.sweepVersion) {
+        if(game.sweepVersion>0 && game.sweepOrder.any{it>=0}) {
+            sweepAnim.snapTo(0f)
+            sweepAnim.animateTo(1f, androidx.compose.animation.core.tween(550, easing = androidx.compose.animation.core.LinearEasing))
+            game.clearSweep()
+        }
+    }
+    val sweepT = sweepAnim.value
     var zoom by remember { mutableFloatStateOf(1f) }
     var pan by remember { mutableStateOf(Offset.Zero) }
     var moving by remember { mutableStateOf(false) }
@@ -306,7 +325,15 @@ fun Board(game: Game, revision: Int, fill: Boolean, dark: Boolean, modifier: Mod
                         val v=game.marks[y*p.width+x]
                         val a=Offset(ox+offset.x+x*cell,oy+offset.y+y*cell)
                         if(v==1)drawRoundRect(fg,a+Offset(cell*.08f,cell*.08f),Size(cell*.84f,cell*.84f),androidx.compose.ui.geometry.CornerRadius(cell*.09f))
-                        if(v==-1){drawLine(muted,a+Offset(cell*.3f,cell*.3f),a+Offset(cell*.7f,cell*.7f),cell*.05f);drawLine(muted,a+Offset(cell*.7f,cell*.3f),a+Offset(cell*.3f,cell*.7f),cell*.05f)}
+                        if(v==-1){
+                            val so=game.sweepOrder[y*p.width+x]
+                            val pr=if(so<0) 1f else ((sweepT*(maxOf(p.width,p.height)+4)-so)/4f).coerceIn(0f,1f)
+                            if(pr>0f){val m=muted.copy(alpha=pr);val k=.2f*pr
+                                drawLine(m,a+Offset(cell*(.5f-k),cell*(.5f-k)),a+Offset(cell*(.5f+k),cell*(.5f+k)),cell*.05f);drawLine(m,a+Offset(cell*(.5f+k),cell*(.5f-k)),a+Offset(cell*(.5f-k),cell*(.5f+k)),cell*.05f)}
+                        }
+                        val er=game.errs[y*p.width+x]
+                        if(v==0&&er==1)drawRoundRect(wrongRed,a+Offset(cell*.08f,cell*.08f),Size(cell*.84f,cell*.84f),androidx.compose.ui.geometry.CornerRadius(cell*.09f))
+                        if(v==0&&er==-1){drawLine(wrongRed,a+Offset(cell*.25f,cell*.25f),a+Offset(cell*.75f,cell*.75f),cell*.09f);drawLine(wrongRed,a+Offset(cell*.75f,cell*.25f),a+Offset(cell*.25f,cell*.75f),cell*.09f)}
                     }
                     for(x in 0..p.width)drawLine(grid,Offset(ox+offset.x+x*cell,oy),Offset(ox+offset.x+x*cell,size.height),if(x%5==0)2.5f else 1f)
                     for(y in 0..p.height)drawLine(grid,Offset(ox,oy+offset.y+y*cell),Offset(size.width,oy+offset.y+y*cell),if(y%5==0)2.5f else 1f)
