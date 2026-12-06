@@ -9,5 +9,11 @@ object Pictures {
     fun parse(text: String): List<Picture> = text.lineSequence().filter { it.isNotBlank() }.map { l ->
         val f = l.split("|"); Picture(f[0], f[1], f[2].toInt(), f[3].map { it == '1' }.toBooleanArray())
     }.toList()
+    /** Next picture at this size: prefer unsolved ones and avoid repeating the current one. */
+    fun pick(all: List<Picture>, size: Int, done: (String) -> Boolean, avoid: String?): Picture {
+        val at = all.filter { it.size == size }
+        val fresh = at.filter { !done(it.id) && it.id != avoid }.ifEmpty { at.filter { it.id != avoid } }.ifEmpty { at }
+        return fresh.random()
+    }
     fun load(c: Context): List<Picture> = parse(c.assets.open("packs.txt").bufferedReader(Charsets.UTF_8).use { it.readText() })
 }

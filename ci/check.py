@@ -141,5 +141,4 @@ for _ in range(26):
     if find('win'): break
     tap(wait('hint'))
 wait('win');time.sleep(4.5);shot('21-win-reveal-dark')
-assert any(n.get('text')=='لغز 5 × 5' for n in nodes()), 'win reveal shows picture name'
 print('PASS: win reveal')

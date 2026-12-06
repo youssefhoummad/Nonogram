@@ -66,7 +66,7 @@ class EngineTest {
  }
  @Test fun pictureRulesAndSolvability() {
   val pics=Pictures.parse(java.io.File("src/main/assets/packs.txt").readText())
-  assertTrue(pics.size>=150);assertEquals(pics.size,pics.map{it.id}.toSet().size)
+  assertTrue(pics.size>=90);assertEquals(pics.size,pics.map{it.id}.toSet().size)
   for(pic in pics) {
    assertEquals(pic.size*pic.size,pic.cells.size)
    val p=Puzzle(pic.size,pic.size,pic.cells,1)

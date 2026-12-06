@@ -62,17 +62,16 @@ class MainActivity : ComponentActivity() {
                     Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true },color=MaterialTheme.colorScheme.background) {
                         var size by remember { mutableIntStateOf(initial) }
                         var serial by remember { mutableIntStateOf(0) }
-                        var game by remember { mutableStateOf(Game(if(checkpoint) Generator.checkpoint() else run {
-                            val bits=prefs.getString("puzzle_$size",null)
-                            if(bits!=null && bits.length==size*size) Puzzle(size,size,bits.map{it=='1'}.toBooleanArray(),prefs.getInt("seed_$size",1700)) else Generator.generate(size,size,1700)
-                        }).also { g -> if(!checkpoint) prefs.getString("marks_$size",null)?.split(",")?.mapNotNull{it.toIntOrNull()}?.toIntArray()?.takeIf{it.size==size*size}?.let{g.restore(it,prefs.getInt("errors_$size",0))} }) }
+                        val savedPic = if(checkpoint) null else prefs.getString("picid_$size",null)?.let { id -> pics.firstOrNull { it.id==id && it.size==size } }
+                        val startPic: Picture? = if(checkpoint) null else (savedPic ?: Pictures.pick(pics,size,{prefs.getBoolean("done_$it",false)},null))
+                        var game by remember { mutableStateOf(Game(if(checkpoint) Generator.checkpoint() else Puzzle(size,size,startPic!!.cells,startPic.id.hashCode())).also { g -> if(savedPic!=null) prefs.getString("marks_$size",null)?.split(",")?.mapNotNull{it.toIntOrNull()}?.toIntArray()?.takeIf{it.size==size*size}?.let{g.restore(it,prefs.getInt("errors_$size",0))} }) }
                         var revision by remember { mutableIntStateOf(0) }
                         var settings by remember { mutableStateOf(false) }
                         var autoCross by remember { mutableStateOf(prefs.getBoolean("auto_cross",false)) }
                         var timer by remember { mutableStateOf(prefs.getBoolean("timer",false)) }
                         var seconds by remember { mutableIntStateOf(if(checkpoint)0 else prefs.getInt("seconds_$size",0)) }
                         var daily by remember { mutableStateOf(false) }
-                        var picId by remember { mutableStateOf<String?>(if(checkpoint) null else prefs.getString("picid_$size",null)) }
+                        var picId by remember { mutableStateOf<String?>(startPic?.id) }
                         var picker by remember { mutableStateOf(false) }
                         var showStats by remember { mutableStateOf(false) }
                         var intro by remember { mutableStateOf(!checkpoint && !intent.hasExtra("size") && !prefs.getBoolean("intro_seen",false)) }
@@ -102,7 +101,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         var fill by remember { mutableStateOf(true) }
-                        fun restart(n: Int=size) { size=n; serial++; seconds=0; daily=false; picId=null; game=Game(Generator.generate(n,n,(System.currentTimeMillis()%Int.MAX_VALUE).toInt())); revision++ }
+                        fun restart(n: Int=size) { size=n; serial++; seconds=0; daily=false; val np=Pictures.pick(pics,n,{prefs.getBoolean("done_$it",false)},picId); picId=np.id; game=Game(Puzzle(n,n,np.cells,np.id.hashCode())); revision++ }
                         @Suppress("UNUSED_VARIABLE") val screenRevision = revision
                         if(intro) Intro { prefs.edit().putBoolean("intro_seen",true).apply();intro=false } else Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), horizontalAlignment=Alignment.CenterHorizontally) {
                             Row(Modifier.fillMaxWidth().padding(horizontal=16.dp).padding(top=8.dp,bottom=4.dp),verticalAlignment=Alignment.CenterVertically) {
@@ -147,7 +146,7 @@ class MainActivity : ComponentActivity() {
                             TextButton(onClick={themeSet=false;prefs.edit().remove("dark").apply()}){Text("السمة حسب النظام")}
                             TextButton(onClick={if(game.hint(true))revision++;settings=false}){Text("كشف سطر")}
                             TextButton(onClick={if(game.clear())revision++;settings=false}){Text("مسح العلامات (الأخطاء تبقى)")}
-                            TextButton(onClick={daily=true;picId=null;seconds=0;serial++;game=Game(Generator.generate(size,size,dailySeed));settings=false},modifier=Modifier.testTag("daily")){Text(if(prefs.getBoolean("daily_done_$todayKey",false)) "لغز اليوم ✓" else "لغز اليوم")}
+                            TextButton(onClick={daily=true;seconds=0;serial++;val dl=pics.filter{it.size==size};val dp=dl[dailySeed%dl.size];picId=dp.id;game=Game(Puzzle(size,size,dp.cells,dp.id.hashCode()));settings=false},modifier=Modifier.testTag("daily")){Text(if(prefs.getBoolean("daily_done_$todayKey",false)) "لغز اليوم ✓" else "لغز اليوم")}
                             TextButton(onClick={settings=false;picker=true},modifier=Modifier.testTag("pictures")){Text("الصور")}
                             TextButton(onClick={settings=false;showStats=true},modifier=Modifier.testTag("stats")){Text("الإحصائيات")}
                             Text("الأخطاء تكشف فور حدوثها. التراجع لا يعيد الأرواح.",style=MaterialTheme.typography.bodySmall)

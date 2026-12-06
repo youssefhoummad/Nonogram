@@ -43,16 +43,27 @@ def ok(g):
     n=sum(c=='1' for r in g for c in r);t=len(g)*len(g[0])
     return 0.28<=n/t<=0.8 and unique_logical(g)
 out=[];rej=0
-DROP={'حرف أ','خيمة','هرم'}
-CAT={'أشكال':['قلب','نجمة','دائرة','حلقة','معين','مثلث','مربع','إطار','زائد','علامة ضرب','سهم لأعلى','سهم لليمين','هلال','ماسة','قلب مفرغ','نجمة مفرغة','بيضة'],'طبيعة':['شمس','سحابة','قطرة','ورقة','جبل','زهرة','شجرة','شجرة مستديرة','نخلة','فطر','ثمرة','قمر ونجمة','موجة'],'حيوان':['سمكة','طائر','قطة','كلب','فراشة'],'أشياء':['منزل','منزل بباب','فنجان','مفتاح','قارب','سيارة','دراجة','طائرة','صاروخ','كأس','ساعة','مظلة','جرس','قلعة','كتاب','قبعة','عين','قفل','سماعة','كرة قدم','هاتف','ضحكة','مصباح']}
+DROP5=None  # all primitive 5x5 are dropped (they read as noise); 5x5 are hand drawn
+DROP10={'شجرة مستديرة','زهرة','طائر','كلب','فراشة','قارب','مظلة','جرس','كتاب','قبعة','مصباح','بالون','ثعبان','مسجد','ضحكة'}
+DROP15={'مصباح','ثعبان','كلب','طائر','زهرة'}
+CAT={'أشكال':['قلب','نجمة','دائرة','حلقة','معين','مثلث','مربع','إطار','زائد','علامة ضرب','سهم لأعلى','سهم لليمين','هلال','ماسة','قلب مفرغ','نجمة مفرغة','بيضة','سهم'],'طبيعة':['شمس','سحابة','قطرة','ورقة','جبل','شجرة','نخلة','فطر','ثمرة','قمر ونجمة','موجة','عنب','تفاحة','نخلتان','صدفة','جزرة'],'حيوان':['سمكة','قطة','أرنب','بطة','سمكتان'],'أشياء':[]}
 cat_of={n:c for c,l in CAT.items() for n in l}
+import handart
+def add(name,n,g,check=True):
+    b="".join(g)
+    gg=list(g)
+    if unique_logical(gg): out.append({'n':name,'s':n,'b':b,'c':cat_of.get(name) or __import__('packs').CATX.get(name) or 'أشياء'})
+    else: print('not unique, dropped:',name,n)
 for name,f in MOTIFS.items():
-    if name in DROP: continue
-    for n in (5,10,15):
+    for n in (10,15):
+        if name in (DROP10 if n==10 else DROP15): continue
         g=raster(f,n)
         if ok(g): out.append({'n':name,'s':n,'b':"".join(g),'c':(__import__('packs').CATX.get(name) or cat_of.get(name,'أشياء'))})
-        else: rej+=1
-print(len(out),'pictures kept',rej,'rejected')
+for name,v in handart.H5.items():
+    if name in ('مظلة','مركب','جرس'): continue
+    add(name,5,[r.replace('#','1').replace('.','0') for r in v.split('/')])
+for name,v in handart.H10.items(): add(name,10,[r.replace('#','1').replace('.','0') for r in v.strip().split("\n")])
+print(len(out),'pictures kept')
 from collections import Counter;print(Counter(o['s'] for o in out))
 import os;os.makedirs('../app/src/main/assets',exist_ok=True)
 open('../app/src/main/assets/packs.txt','w',encoding='utf-8').write(''.join(f"{o['c']}|{o['n']}|{o['s']}|{o['b']}\n" for o in out))
