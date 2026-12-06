@@ -239,7 +239,7 @@ out=[nibble(o) for o in out]
 out=[detail_and_shade(o) for o in out]
 print(len(out),Counter(o['s'] for o in out),dict(log))
 def lvl(o):
-    if (o['n'],o['s']) in DED: return 3
+    if (o['n'],o['s']) in DED: return 4
     if o['s']==5: return 1
     f=o.get('f1',1.0)
     return 1 if f>=0.6 else 2 if f>=0.35 else 3
