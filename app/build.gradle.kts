@@ -13,6 +13,14 @@ android {
         versionCode = 1
         versionName = "0.1.0-checkpoint"
     }
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("keys/nonogram-test.jks")
+            storePassword = "nonogramtest"
+            keyAlias = "test"
+            keyPassword = "nonogramtest"
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = true
