@@ -136,6 +136,54 @@ for name in handart3.UP:
         g.append(row)
     cat_of[name]=cat
     if not put(name,15,g,cols,True): print('up-rejected',name)
+
+import random
+from solver import difficulty
+def hx(h): return [int(h[i:i+2],16) for i in (1,3,5)]
+def mix(h,t):
+    c=hx(h);return '#%02X%02X%02X'%tuple(int(v+(255-v)*t) if t>0 else int(v*(1+t)) for v in c)
+def detail_and_shade(o):
+    n=o['s']
+    if n==5 or o['n'] in ALLOW_SYM: return o
+    random.seed(o['n']+str(n))
+    pal=o['p'].split(',');cols=[pal[int(d)] for d in o['d']];bits=list(o['b'])
+    def grid(bs): return [''.join(bs[y*n:(y+1)*n]) for y in range(n)]
+    def f1(bs):
+        d=difficulty(grid(bs));return d[1] if d else None
+    best=f1(bits);bestbits=bits[:]
+    inter=[i for i in range(n*n) if bits[i]=='1' and 0<i%n<n-1 and 0<i//n<n-1 and all(bits[i+d]=='1' for d in (1,-1,n,-n))]
+    tries=150 if n==15 else 100
+    for _ in range(tries):
+        if len(inter)<3: break
+        k=random.randint(2,min(len(inter),10 if n==15 else 6))
+        bs=bits[:]
+        for i in random.sample(inter,k): bs[i]='0'
+        gg=grid(bs)
+        if any('1' not in r for r in gg) or any('1' not in ''.join(r[x] for r in gg) for x in range(n)): continue
+        if not unique_logical(gg): continue
+        v=f1(bs)
+        if v is not None and v<best: best=v;bestbits=bs
+    bits=bestbits
+    out_c=[]
+    def on(x,y): return 0<=x<n and 0<=y<n and bits[y*n+x]=='1'
+    for i in range(n*n):
+        if bits[i]!='1': out_c.append('#000000');continue
+        x,y=i%n,i//n;c=cols[i]
+        if c=='#000000': c='#888888'
+        lit=not on(x,y-1) or not on(x-1,y);shd=not on(x,y+1) or not on(x+1,y)
+        out_c.append(mix(c,0.22) if lit and not shd else mix(c,-0.22) if shd and not lit else c)
+    pl=sorted(set(out_c[i] for i in range(n*n) if bits[i]=='1'))
+    if len(pl)>10: pl=sorted(set(cols[i] for i in range(n*n) if bits[i]=='1'));out_c=[cols[i] for i in range(n*n)]
+    idx={c:k for k,c in enumerate(pl)}
+    o.update(b=''.join(bits),p=','.join(pl),d=''.join(str(idx.get(out_c[i],0)) for i in range(n*n)),f1=best)
+    return o
+out=[detail_and_shade(o) for o in out]
 print(len(out),Counter(o['s'] for o in out),dict(log))
-open('../app/src/main/assets/packs.txt','w',encoding='utf-8').write(''.join(f"{o['c']}|{o['n']}|{o['s']}|{o['b']}|{o['p']}|{o['d']}\n" for o in out))
+def lvl(o):
+    if o['s']==5: return 1
+    f=o.get('f1',1.0)
+    return 1 if f>=0.6 else 2 if f>=0.35 else 3
+out.sort(key=lambda o:(o['s'],lvl(o),o['n']))
+open('../app/src/main/assets/packs.txt','w',encoding='utf-8').write(''.join(f"{o['c']}|{o['n']}|{o['s']}|{o['b']}|{o['p']}|{o['d']}|{lvl(o)}\n" for o in out))
+print('levels',{s:Counter(lvl(o) for o in out if o['s']==s) for s in (5,10,15)})
 print('dropped:',sorted(set((n,s) for (n,s),ok in rep.items() if not ok)))
