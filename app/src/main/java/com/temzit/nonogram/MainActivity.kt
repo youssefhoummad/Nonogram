@@ -159,7 +159,7 @@ class MainActivity : ComponentActivity() {
                                 val list=pics.filter{it.category==cat && it.size==size}
                                 androidx.compose.foundation.lazy.LazyColumn(Modifier.height(280.dp)) {
                                     items(list.size) { i -> val pic=list[i]
-                                        TextButton(onClick={picker=false;daily=false;picId=pic.id;seconds=0;serial++;game=Game(Puzzle(size,size,pic.cells,pic.id.hashCode()));revision++},modifier=Modifier.fillMaxWidth().testTag("pic_$i")) { Text(pic.name+(if(prefs.getBoolean("done_${pic.id}",false)) " ✓" else ""),Modifier.fillMaxWidth()) }
+                                        TextButton(onClick={picker=false;daily=false;picId=pic.id;seconds=0;serial++;game=Game(Puzzle(size,size,pic.cells,pic.id.hashCode()));revision++},modifier=Modifier.fillMaxWidth().testTag("pic_$i")) { Text(pic.name+(if(pic.level>=4) " ★★" else if(pic.level==3) " ★" else "")+(if(prefs.getBoolean("done_${pic.id}",false)) " ✓" else ""),Modifier.fillMaxWidth()) }
                                     }
                                 }
                             }},confirmButton={TextButton(onClick={picker=false}){Text("تم")}})
@@ -206,7 +206,7 @@ fun WinReveal(p: Puzzle, pic: Picture?, dark: Boolean, seconds: Int?, onNext: ()
                 Canvas(Modifier.fillMaxSize().padding(14.dp)) {
                     val c=minOf(size.width/p.width,size.height/p.height)
                     val ox=(size.width-c*p.width)/2; val oy=(size.height-c*p.height)/2
-                    for(y in 0 until p.height) for(x in 0 until p.width) if(p.cells[y*p.width+x]) drawRect(pic?.colors?.get(y*p.width+x)?.let{Color(it)} ?: ink,topLeft=Offset(ox+x*c,oy+y*c),size=Size(c+0.5f,c+0.5f))
+                    for(y in 0 until p.height) for(x in 0 until p.width) if(p.cells[y*p.width+x] || pic?.full==true) drawRect(pic?.colors?.get(y*p.width+x)?.let{Color(it)} ?: ink,topLeft=Offset(ox+x*c,oy+y*c),size=Size(c+0.5f,c+0.5f))
                 }
             }
             Spacer(Modifier.height(16.dp))

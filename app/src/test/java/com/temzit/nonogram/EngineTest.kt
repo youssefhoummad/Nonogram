@@ -74,6 +74,11 @@ class EngineTest {
    assertEquals(pic.id,1,Solver.countSolutions(p))
   }
  }
+ @Test fun fullColourPicturesColourEveryCell() {
+  val pics=Pictures.parse(java.io.File("src/main/assets/packs.txt").readText()).filter{it.full}
+  assertTrue(pics.size>=15)
+  for(pic in pics) { assertTrue(pic.id,pic.colors.all{(it ushr 24)==0xFF});assertTrue(pic.id,pic.colors.toSet().size>=5);val fill=pic.cells.count{it}*100/pic.cells.size;assertTrue(pic.id+" fill $fill",fill in 30..66) }
+ }
  @Test fun tappingMarkedCellIsNeverAMistake() {
   val p=Generator.checkpoint();val g=Game(p)
   val f=p.cells.indices.first{p.cells[it]};val e=p.cells.indices.first{!p.cells[it]}

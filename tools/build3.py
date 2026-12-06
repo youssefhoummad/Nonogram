@@ -98,8 +98,10 @@ for name,v in handart2.H10.items():
     cols=[cf(x,y) for y in range(10) for x in range(10)]
     put(name,10,g,cols,True)
 
-import handart3,handart4,handart5,handart6
+import handart3,handart4,handart5,handart6,json
+MASKS={k:v for k,v in json.load(open('masks.json')).items() if not v.get('fail') and v['score']<0.7}
 for name,(cat,rows,cmap) in handart3.ART.items():
+    if name in MASKS: continue
     n=len(rows)
     assert all(len(r)==n for r in rows),(name,[len(r) for r in rows])
     g=[''.join('0' if ch=='.' else '1' for ch in r) for r in rows]
@@ -238,12 +240,22 @@ def nibble(o):
 out=[nibble(o) for o in out]
 out=[detail_and_shade(o) for o in out]
 print(len(out),Counter(o['s'] for o in out),dict(log))
+
+FULL=[]
+for name,v in MASKS.items():
+    flat=v['colors'];pal=sorted(set(flat));idx={c:k for k,c in enumerate(pal)}
+    assert len(pal)<=36
+    dg='0123456789abcdefghijklmnopqrstuvwxyz'
+    f1=v['score'] if v['score']>=0 else 0.0
+    FULL.append({'c':v['cat'],'n':name,'s':15,'b':v['mask'],'p':','.join(pal),'d':''.join(dg[idx[c]] for c in flat),'f1':f1,'full':1,'ded':v['score']<0})
 def lvl(o):
+    if o.get('full'): return 4 if o['ded'] else (1 if o['f1']>=0.6 else 2 if o['f1']>=0.35 else 3)
     if (o['n'],o['s']) in DED: return 4
     if o['s']==5: return 1
     f=o.get('f1',1.0)
     return 1 if f>=0.6 else 2 if f>=0.35 else 3
+out+=FULL
 out.sort(key=lambda o:(o['s'],lvl(o),o['n']))
-open('../app/src/main/assets/packs.txt','w',encoding='utf-8').write(''.join(f"{o['c']}|{o['n']}|{o['s']}|{o['b']}|{o['p']}|{o['d']}|{lvl(o)}\n" for o in out))
+open('../app/src/main/assets/packs.txt','w',encoding='utf-8').write(''.join(f"{o['c']}|{o['n']}|{o['s']}|{o['b']}|{o['p']}|{o['d']}|{lvl(o)}|{o.get('full',0)}\n" for o in out))
 print('needs deduction:',sorted(DED));print('levels',{s:Counter(lvl(o) for o in out if o['s']==s) for s in (5,10,15)})
 print('dropped:',sorted(set((n,s) for (n,s),ok in rep.items() if not ok)))
