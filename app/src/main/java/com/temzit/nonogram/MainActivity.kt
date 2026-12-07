@@ -179,7 +179,7 @@ class MainActivity : ComponentActivity() {
                         if(newMenu) androidx.compose.ui.window.Dialog(onDismissRequest={newMenu=false},properties=androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth=false)) {
                             CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Rtl) {
                             Box(Modifier.fillMaxSize().clickable(indication=null,interactionSource=remember{androidx.compose.foundation.interaction.MutableInteractionSource()}){newMenu=false},contentAlignment=Alignment.BottomCenter) {
-                                Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=14.dp).padding(bottom=16.dp).clip(RoundedCornerShape(26.dp)).background(if(isDark) Color(0xFF1E2F35) else Color.White).testTag("new_menu")) {
+                                Column(Modifier.fillMaxWidth().padding(horizontal=14.dp).padding(bottom=72.dp).clip(RoundedCornerShape(26.dp)).background(if(isDark) Color(0xFF1E2F35) else Color.White).testTag("new_menu")) {
                                     val rows=listOf("سهل" to {startNew(5,1,4)},"متوسط" to {startNew(10,1,4)},"صعب" to {startNew(15,3,4)},"إلغاء" to {newMenu=false})
                                     rows.forEachIndexed { i,(label,act) ->
                                         Box(Modifier.fillMaxWidth().height(62.dp).clickable{act()},contentAlignment=Alignment.Center) { Text(label,fontSize=20.sp,color=Color(0xFF2F86EB)) }
