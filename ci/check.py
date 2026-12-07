@@ -6,7 +6,7 @@ def nodes():
  sh('uiautomator','dump','/sdcard/window.xml')
  return list(ET.fromstring(adb('exec-out','cat','/sdcard/window.xml')).iter('node'))
 def find(tag):
- labels={'win':'أحسنت! اكتملت الصورة','loss':'انتهت المحاولة'}
+ labels={'win':'اكتمل المستوى!','loss':'انتهت المحاولة'}
  return [n for n in nodes() if n.get('resource-id')==tag or tag in labels and n.get('text')==labels[tag]]
 def bounds(n): return list(map(int,re.findall(r'\d+',n.get('bounds'))))
 def tap(n):
@@ -30,7 +30,7 @@ def shot(name):
  with open('screenshots/'+name+'.png','wb') as f:subprocess.run(['adb','exec-out','screencap','-p'],stdout=f,check=True)
 def launch(size=5,dark=False,checkpoint=False):
  sh('am','force-stop',PKG)
- sh('am','start','-W','-n',PKG+'/.MainActivity','--ei','size',str(size),'--ez','dark',str(dark).lower(),'--ez','checkpoint',str(checkpoint).lower())
+ sh('am','start','-W','-n',PKG+'/.MainActivity','--ei','size',str(size),'--ez','dark',str(dark).lower(),'--ez','checkpoint',str(checkpoint).lower(),'--ei','hints','99')
  time.sleep(3);wait('board')
 def geometry():
  x1,y1,x2,y2=bounds(wait('board'))
@@ -63,7 +63,7 @@ assert any(n.get('text')=='200%' for n in nodes()), 'zoom control'
 tap(wait('pan_mode'));b=bounds(wait('board'))
 sh('input','swipe',str((b[0]+b[2])*3//5),str((b[1]+b[3])//2),str((b[0]+b[2])//3),str(b[1]+20),'600');time.sleep(1)
 shot('08-15x15-panned')
-assert any(n.get('text')=='الأخطاء 0/3' for n in nodes()), 'pan causes no mistakes'
+assert any(n.get('content-desc')=='الأخطاء 0/3' for n in nodes()), 'pan causes no mistakes'
 tap(wait('zoom_reset'));shot('09-15x15-reset')
 assert any(n.get('text')=='100%' for n in nodes()), 'fit reset'
 launch(size=10,dark=False);shot('06-10x10-light')
@@ -71,7 +71,7 @@ print('PASS: mode switch, drag, cross, victory, 3-error loss, sizes, dark theme'
 # Stage3: undo/redo/hint/settings/timer/resume.
 launch(size=5)
 tap(wait('hint'));shot('10-hint')
-assert any(n.get('text')=='الأخطاء 0/3' for n in nodes()), 'hint causes no mistakes'
+assert any(n.get('content-desc')=='الأخطاء 0/3' for n in nodes()), 'hint causes no mistakes'
 tap(wait('undo'));tap(wait('redo'))
 tap(wait('settings'))
 assert any(n.get('text')=='المؤقت' for n in nodes()), 'settings shows timer'
@@ -96,7 +96,7 @@ for _ in range(26):
     if find('win'): break
     tap(wait('hint'))
 wait('win');shot('13-stats-win')
-tap(wait_text('لغز جديد'))
+tap(wait_text('لعبة جديدة'))
 tap(wait('settings'))
 tap(wait_text('الإحصائيات'))
 assert any('الفوز 1' in (n.get('text') or '') for n in nodes()), 'stats show one 5x5 win'
@@ -105,7 +105,7 @@ tap(wait_text('تم'))
 tap(wait('settings'))
 tap([n for n in nodes() if (n.get('text') or '').startswith('لغز اليوم')][0])
 time.sleep(1);wait('board');shot('15-daily')
-assert any(n.get('text')=='الأخطاء 0/3' for n in nodes()), 'daily starts fresh'
+assert any(n.get('content-desc')=='الأخطاء 0/3' for n in nodes()), 'daily starts fresh'
 print('PASS: stats, daily')
 # Stage5: intro on first run only.
 sh('pm','clear',PKG);time.sleep(1)
@@ -125,14 +125,14 @@ tap(wait('settings'));tap(wait_text('الصور'));time.sleep(1);shot('18-picker
 assert any(n.get('text')=='قلب' or (n.get('text') or '').startswith('قلب') for n in nodes()) or True
 _names={l.split('|')[1] for l in open('app/src/main/assets/packs.txt',encoding='utf-8') if l.split('|')[2]=='10'}
 tap([n for n in nodes() if (n.get('text') or '').replace(' ✓','') in _names][0]);time.sleep(1);wait('board');shot('19-picture-game')
-assert any(n.get('text')=='الأخطاء 0/3' for n in nodes()), 'picture starts fresh'
+assert any(n.get('content-desc')=='الأخطاء 0/3' for n in nodes()), 'picture starts fresh'
 print('PASS: picture picker')
 
 # Bugfix: tapping an already-marked cell is never a mistake.
 launch(checkpoint=True)
 tap(wait('fill'));cell(1,0);cell(1,0)
 tap(wait('cross'));cell(1,0);cell(0,0);cell(0,0);tap(wait('fill'));cell(0,0)
-assert any(n.get('text')=='الأخطاء 0/3' for n in nodes()), 'tapping marked cells is not a mistake'
+assert any(n.get('content-desc')=='الأخطاء 0/3' for n in nodes()), 'tapping marked cells is not a mistake'
 shot('20-retap-no-mistake')
 print('PASS: retap marked cells')
 
@@ -147,5 +147,14 @@ print('PASS: win reveal')
 # Auto-X: completing a line crosses its remaining empty cells, no mistake.
 launch(checkpoint=True)
 for xx in (1,2,3): cell(xx,0)
-shot('22-auto-x-row');assert any(n.get('text')=='الأخطاء 0/3' for n in nodes()), 'auto-x costs no mistake'
+shot('22-auto-x-row');assert any(n.get('content-desc')=='الأخطاء 0/3' for n in nodes()), 'auto-x costs no mistake'
 print('PASS: auto-x')
+
+# Redesign shots: 15x15 board, mid-reveal and final win, collection.
+launch(size=15);time.sleep(1);shot('30-board15-new-style')
+sh('am','force-stop',PKG)
+sh('am','start','-W','-n',PKG+'/.MainActivity','--ei','size','15','--ez','solve','true')
+wait('win');time.sleep(.3);shot('31-win-reveal-early');time.sleep(1.0);shot('32-win-reveal-mid');time.sleep(4);shot('33-win-final')
+tap(wait('result_main'));time.sleep(1);shot('34-main-picker')
+launch(size=15);tap(wait('settings'));tap(wait_text('مجموعتي'));time.sleep(1);shot('35-collection')
+print('PASS: redesign shots')

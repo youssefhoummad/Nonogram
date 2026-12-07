@@ -4,6 +4,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -23,6 +26,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.text.font.FontWeight
@@ -75,6 +79,7 @@ class MainActivity : ComponentActivity() {
                         var picker by remember { mutableStateOf(false) }
                         var showStats by remember { mutableStateOf(false) }
                         var intro by remember { mutableStateOf(!checkpoint && !intent.hasExtra("size") && !prefs.getBoolean("intro_seen",false)) }
+                        LaunchedEffect(Unit) { if(intent.getBooleanExtra("solve",false)) { repeat(game.puzzle.width*game.puzzle.height){game.hint()};revision++ } }
                         LaunchedEffect(game,timer,game.won,game.lost) { while(timer && !game.won && !game.lost) { kotlinx.coroutines.delay(1000);seconds++ } }
                         LaunchedEffect(game,game.won,game.lost) {
                             if(!checkpoint && !game.counted && (game.won||game.lost)) {
@@ -101,31 +106,26 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         var fill by remember { mutableStateOf(true) }
+                        val hintBudget = intent.getIntExtra("hints",3)
+                        var hintsLeft by remember(game) { mutableIntStateOf(hintBudget) }
+                        var collection by remember { mutableStateOf(false) }
+                        val pic0 = pics.firstOrNull{it.id==picId}
                         fun restart(n: Int=size) { size=n; serial++; seconds=0; daily=false; val np=Pictures.pick(pics,n,{prefs.getBoolean("done_$it",false)},picId); picId=np.id; game=Game(Puzzle(n,n,np.cells,np.id.hashCode())); revision++ }
                         @Suppress("UNUSED_VARIABLE") val screenRevision = revision
                         if(intro) Intro { prefs.edit().putBoolean("intro_seen",true).apply();intro=false } else Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), horizontalAlignment=Alignment.CenterHorizontally) {
-                            Row(Modifier.fillMaxWidth().padding(horizontal=16.dp).padding(top=8.dp,bottom=4.dp),verticalAlignment=Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    Text("نونوغرام",style=if(size==15) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineLarge,fontWeight=FontWeight.Bold)
-                                    if(size < 15) Text("من الأرقام تولد الصورة",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                TextButton(onClick={ dark=!isDark; themeSet=true; prefs.edit().putBoolean("dark",dark).apply() },modifier=Modifier.testTag("theme")) { Text(if(isDark) "فاتح ☀" else "داكن ☾") }
+                            val blue=Color(0xFF2F80ED)
+                            val title=when(pic0?.level){1->"سهل";2->"متوسط";3->"صعب";4->"خبير";else->"${size} × ${size}"}
+                            Row(Modifier.fillMaxWidth().padding(horizontal=16.dp).padding(top=6.dp,bottom=2.dp),verticalAlignment=Alignment.CenterVertically) {
+                                Text("→",fontSize=30.sp,color=blue,modifier=Modifier.clickable{picker=true}.padding(8.dp).testTag("pictures_top"))
+                                Text(title,Modifier.weight(1f).testTag("title"),textAlign=TextAlign.Center,style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
+                                Text("⚙",fontSize=28.sp,color=blue,modifier=Modifier.clickable{settings=true}.padding(8.dp).testTag("settings"))
                             }
-                            Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=2.dp),horizontalArrangement=Arrangement.SpaceBetween) {
-                                Text("${size} × ${size}",fontWeight=FontWeight.Bold)
-                                Text("♥ ".repeat((3-game.mistakes).coerceAtLeast(0))+"♡ ".repeat(game.mistakes),color=Color(0xFFCB5A6C),modifier=Modifier.testTag("lives"))
-                                Text("الأخطاء ${game.mistakes}/3",modifier=Modifier.testTag("mistakes"))
+                            Row(Modifier.padding(top=2.dp).semantics(mergeDescendants=true){contentDescription="الأخطاء ${game.mistakes}/3"}.testTag("lives"),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.CenterVertically) {
+                                for(i in 0 until 3) Text(if(i<3-game.mistakes) "❤" else "♡",fontSize=34.sp,color=if(i<3-game.mistakes) Color(0xFFFF1F2E) else Color(0xFFB8BEC8))
                             }
-                            Row(Modifier.fillMaxWidth().padding(horizontal=8.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-                                TextButton(onClick={settings=true},modifier=Modifier.testTag("settings")){Text("الإعدادات")}
-                                TextButton(onClick={restart()},modifier=Modifier.testTag("new")){Text("جديد")}
-                                if(timer) Text("${seconds/60}:${(seconds%60).toString().padStart(2,'0')}",style=MaterialTheme.typography.labelMedium)
-                                TextButton(onClick={if(game.hint())revision++},modifier=Modifier.testTag("hint")){Text("تلميح")}
-                                TextButton(onClick={if(game.undo())revision++},enabled=game.canUndo,modifier=Modifier.testTag("undo")){Text("↶")}
-                                TextButton(onClick={if(game.redo())revision++},enabled=game.canRedo,modifier=Modifier.testTag("redo")){Text("↷")}
-                            }
-                            Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                                for(n in listOf(5,10,15)) FilterChip(selected=size==n,onClick={restart(n)},label={Text("$n × $n")},modifier=Modifier.testTag("size_$n"))
+                            if(timer) Text("${seconds/60}:${(seconds%60).toString().padStart(2,'0')}",style=MaterialTheme.typography.labelMedium)
+                            Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                                for(n in listOf(5,10,15)) FilterChip(selected=size==n,onClick={restart(n)},label={Text("$n × $n",fontSize=12.sp)},modifier=Modifier.testTag("size_$n").height(30.dp))
                             }
                             if(size < 15) Text(if(fill) "املأ الخلايا لتكشف الصورة" else "ضع × في الخلايا الفارغة",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.height(if(size == 15) 0.dp else 6.dp))
@@ -133,13 +133,22 @@ class MainActivity : ComponentActivity() {
                             Spacer(Modifier.height(if(size == 15) 2.dp else 8.dp))
                             if(size < 15) Text("كل رقم يصف مجموعة متصلة. اترك خلية بين مجموعتين.",style=MaterialTheme.typography.bodySmall,textAlign=TextAlign.Center,color=MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.height(2.dp))
-                            Surface(shape=RoundedCornerShape(30.dp),color=MaterialTheme.colorScheme.primaryContainer,modifier=Modifier.fillMaxWidth().padding(horizontal=16.dp).padding(bottom=10.dp)) {
-                                Row(Modifier.padding(4.dp),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
-                                    Button(onClick={fill=true},colors=ButtonDefaults.buttonColors(containerColor=if(fill) MaterialTheme.colorScheme.primary else Color.Transparent,contentColor=if(fill) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer),modifier=Modifier.testTag("fill")) { Text("■ تعبئة") }
-                                    Button(onClick={fill=false},colors=ButtonDefaults.buttonColors(containerColor=if(!fill) MaterialTheme.colorScheme.primary else Color.Transparent,contentColor=if(!fill) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer),modifier=Modifier.testTag("cross")) { Text("× فارغ") }
+                            Row(Modifier.fillMaxWidth().padding(horizontal=12.dp).padding(bottom=14.dp),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
+                                Text("↶",fontSize=26.sp,color=if(game.canUndo) blue else Color(0xFFB8BEC8),modifier=Modifier.clickable(enabled=game.canUndo){if(game.undo())revision++}.padding(10.dp).testTag("undo"))
+                                Surface(shape=RoundedCornerShape(40.dp),color=if(isDark) Color(0xFF26363D) else Color(0xFFE8EEF4)) {
+                                    Row(Modifier.padding(4.dp),verticalAlignment=Alignment.CenterVertically) {
+                                        Box(Modifier.size(width=64.dp,height=54.dp).clip(RoundedCornerShape(30.dp)).background(if(!fill) (if(isDark) Color(0xFF3B525A) else Color.White) else Color.Transparent).clickable{fill=false}.testTag("cross"),contentAlignment=Alignment.Center) { Text("×",fontSize=34.sp,color=Color(0xFF7C8794)) }
+                                        Box(Modifier.size(width=64.dp,height=54.dp).clip(RoundedCornerShape(30.dp)).background(if(fill) (if(isDark) Color(0xFF3B525A) else Color.White) else Color.Transparent).clickable{fill=true}.testTag("fill"),contentAlignment=Alignment.Center) { Box(Modifier.size(26.dp).background(if(isDark) Color(0xFFE4F3EE) else Color(0xFF2F4058))) }
+                                    }
                                 }
+                                Box(Modifier.clip(RoundedCornerShape(40.dp)).background(if(isDark) Color(0xFF26363D) else Color(0xFFE8EEF4)).clickable(enabled=hintsLeft>0){if(game.hint()){hintsLeft--;revision++}}.size(58.dp).testTag("hint"),contentAlignment=Alignment.Center) {
+                                    Text("💡",fontSize=26.sp,modifier=Modifier.alpha(if(hintsLeft>0) 1f else .35f))
+                                    Box(Modifier.align(Alignment.TopEnd).size(22.dp).clip(RoundedCornerShape(11.dp)).background(blue),contentAlignment=Alignment.Center) { Text("$hintsLeft",color=Color.White,fontSize=12.sp,fontWeight=FontWeight.Bold) }
+                                }
+                                Text("↷",fontSize=26.sp,color=if(game.canRedo) blue else Color(0xFFB8BEC8),modifier=Modifier.clickable(enabled=game.canRedo){if(game.redo())revision++}.padding(10.dp).testTag("redo"))
                             }
                         }
+
                         if(settings) AlertDialog(onDismissRequest={settings=false},title={Text("الإعدادات")},text={Column {
                             Row(verticalAlignment=Alignment.CenterVertically){Text("شطب السطور المكتملة",Modifier.weight(1f));Switch(autoCross,{autoCross=it;prefs.edit().putBoolean("auto_cross",it).apply()})}
                             Row(verticalAlignment=Alignment.CenterVertically){Text("المؤقت",Modifier.weight(1f));Switch(timer,{timer=it;prefs.edit().putBoolean("timer",it).apply()})}
@@ -148,6 +157,8 @@ class MainActivity : ComponentActivity() {
                             TextButton(onClick={if(game.clear())revision++;settings=false}){Text("مسح العلامات (الأخطاء تبقى)")}
                             TextButton(onClick={daily=true;seconds=0;serial++;val dl=pics.filter{it.size==size};val dp=dl[dailySeed%dl.size];picId=dp.id;game=Game(Puzzle(size,size,dp.cells,dp.id.hashCode()));settings=false},modifier=Modifier.testTag("daily")){Text(if(prefs.getBoolean("daily_done_$todayKey",false)) "لغز اليوم ✓" else "لغز اليوم")}
                             TextButton(onClick={settings=false;picker=true},modifier=Modifier.testTag("pictures")){Text("الصور")}
+                            TextButton(onClick={settings=false;collection=true},modifier=Modifier.testTag("collection")){Text("مجموعتي")}
+                            TextButton(onClick={ dark=!isDark; themeSet=true; prefs.edit().putBoolean("dark",dark).apply() },modifier=Modifier.testTag("theme")) { Text(if(isDark) "فاتح ☀" else "داكن ☾") }
                             TextButton(onClick={settings=false;showStats=true},modifier=Modifier.testTag("stats")){Text("الإحصائيات")}
                             Text("الأخطاء تكشف فور حدوثها. التراجع لا يعيد الأرواح.",style=MaterialTheme.typography.bodySmall)
                         }},confirmButton={TextButton(onClick={settings=false}){Text("تم")}})
@@ -164,13 +175,22 @@ class MainActivity : ComponentActivity() {
                                 }
                             }},confirmButton={TextButton(onClick={picker=false}){Text("تم")}})
                         }
+                        if(collection) {
+                            val got=pics.filter{prefs.getBoolean("done_${it.id}",false)}
+                            AlertDialog(onDismissRequest={collection=false},title={Text("مجموعتي · ${got.size} / ${pics.size}")},text={
+                                if(got.isEmpty()) Text("أكمل لغزًا لتضيف صورته إلى هنا.",modifier=Modifier.testTag("collection_empty"))
+                                else androidx.compose.foundation.lazy.grid.LazyVerticalGrid(androidx.compose.foundation.lazy.grid.GridCells.Fixed(3),Modifier.height(320.dp).testTag("collection_grid"),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                                    items(got.size) { i -> Column(horizontalAlignment=Alignment.CenterHorizontally) { PicThumb(got[i],Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(8.dp)));Text(got[i].name,fontSize=11.sp,maxLines=1) } }
+                                }
+                            },confirmButton={TextButton(onClick={collection=false}){Text("تم")}})
+                        }
                         if(showStats) AlertDialog(onDismissRequest={showStats=false},title={Text("الإحصائيات")},text={Column {
                             for(n in listOf(5,10,15)) { val w=prefs.getInt("wins_$n",0);val l=prefs.getInt("losses_$n",0);val bt=prefs.getInt("best_$n",0)
                                 Text("$n × $n: الفوز $w، الخسارة $l"+(if(bt>0) "، أفضل وقت ${bt/60}:${(bt%60).toString().padStart(2,'0')}" else "")) }
                             Text("سلسلة لغز اليوم: ${prefs.getInt("streak",0)}"+(if(prefs.getBoolean("daily_done_$todayKey",false)) " (اليوم ✓)" else ""))
                         }},confirmButton={TextButton(onClick={showStats=false}){Text("تم")}})
                         if(game.lost) AlertDialog(onDismissRequest={},title={Text("انتهت المحاولة")},text={Text("ثلاثة أخطاء. جرّب لغزا جديدا وخذ وقتك مع الأرقام.")},confirmButton={TextButton(onClick={restart()},modifier=Modifier.testTag("result_new")){Text("لغز جديد")}},modifier=Modifier.testTag("loss"))
-                        if(game.won) WinReveal(game.puzzle,pics.firstOrNull{it.id==picId},isDark,seconds.takeIf{timer}) { restart() }
+                        if(game.won) WinReveal(game.puzzle,pics.firstOrNull{it.id==picId},isDark,seconds.takeIf{timer},onMain={picker=true}) { restart() }
                     }
                 }
             }
@@ -181,7 +201,7 @@ class MainActivity : ComponentActivity() {
 
 /** Win reveal: the solved picture large in a framed card with its name, light confetti in the app palette. */
 @Composable
-fun WinReveal(p: Puzzle, pic: Picture?, dark: Boolean, seconds: Int?, onNext: () -> Unit) {
+fun WinReveal(p: Puzzle, pic: Picture?, dark: Boolean, seconds: Int?, onMain: () -> Unit, onNext: () -> Unit) {
     val top=if(dark) Color(0xFF0E2A2C) else Color(0xFFDFF3EE)
     val bottom=if(dark) Color(0xFF101D21) else Color(0xFFF7FAF8)
     val ink=MaterialTheme.colorScheme.primary
@@ -193,36 +213,53 @@ fun WinReveal(p: Puzzle, pic: Picture?, dark: Boolean, seconds: Int?, onNext: ()
     val reveal = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(Unit) { reveal.animateTo(1f, androidx.compose.animation.core.tween(2600, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
     val palette=listOf(Color(0xFF156F68),Color(0xFF8ED9CB),Color(0xFFE9A23B),Color(0xFFCB5A6C),Color(0xFF6C8FD8))
-    Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(top,bottom))).testTag("win")) {
+    val skyTop=if(dark) Color(0xFF0F3E86) else Color(0xFF1273E6)
+    val skyBottom=if(dark) Color(0xFF1B5FB8) else Color(0xFF2CB4FF)
+    Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(skyTop,skyBottom))).testTag("win")) {
         Canvas(Modifier.fillMaxSize()) {
-            for(k in 0 until 36) {
+            val cx=size.width/2; val cy=size.height*0.45f; val r=size.height
+            val rays=18
+            for(k in 0 until rays step 1) if(k%2==0) {
+                val a0=(k.toFloat()/rays)*6.2832f+tick*0.35f; val a1=((k+1).toFloat()/rays)*6.2832f+tick*0.35f
+                val path=androidx.compose.ui.graphics.Path().apply{moveTo(cx,cy);lineTo(cx+r*kotlin.math.cos(a0),cy+r*kotlin.math.sin(a0));lineTo(cx+r*kotlin.math.cos(a1),cy+r*kotlin.math.sin(a1));close()}
+                drawPath(path,Color.White.copy(alpha=.10f))
+            }
+            for(k in 0 until 24) {
                 val fx=((k*37)%100)/100f; val speed=0.6f+((k*13)%5)/10f
                 val y=(((k*29)%100)/100f*0.5f+tick*speed*0.9f)%1f*size.height
-                val w=8.dp.toPx(); drawRect(palette[k%palette.size].copy(alpha=.75f),topLeft=Offset(fx*size.width,y),size=Size(w,w*0.6f))
+                val w=7.dp.toPx(); drawRect(palette[k%palette.size].copy(alpha=.7f),topLeft=Offset(fx*size.width,y),size=Size(w,w*0.6f))
             }
         }
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-            Text("أحسنت! اكتملت الصورة",style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.onBackground)
-            Spacer(Modifier.height(20.dp))
-            Surface(shape=RoundedCornerShape(20.dp),color=paper,shadowElevation=6.dp,modifier=Modifier.fillMaxWidth().aspectRatio(1f)) {
-                Canvas(Modifier.fillMaxSize().padding(14.dp)) {
-                    val c=minOf(size.width/p.width,size.height/p.height)
-                    val ox=(size.width-c*p.width)/2; val oy=(size.height-c*p.height)/2
-                    val rev=reveal.value
-                    for(y in 0 until p.height) for(x in 0 until p.width) {
-                        val on=p.cells[y*p.width+x]; if(!on && pic?.full!=true) continue
-                        val col=pic?.colors?.get(y*p.width+x)?.let{Color(it)} ?: ink
-                        val r=if(on) ((rev*1.8f*(p.height+4)-y)/4f).coerceIn(0f,1f) else (((rev-.45f)*1.8f*(p.height+4)-y)/4f).coerceIn(0f,1f)
-                        val shown=if(on) androidx.compose.ui.graphics.lerp(Color(0xFF153B3B),col,r) else col.copy(alpha=r)
-                        if(on || r>0f) drawRect(shown,topLeft=Offset(ox+x*c,oy+y*c),size=Size(c+0.5f,c+0.5f))
-                    }
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-            Surface(shape=RoundedCornerShape(30.dp),color=MaterialTheme.colorScheme.primaryContainer) { Text(name,Modifier.padding(horizontal=22.dp,vertical=8.dp),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold) }
-            if(seconds!=null) { Spacer(Modifier.height(8.dp)); Text("الوقت ${seconds/60}:${(seconds%60).toString().padStart(2,'0')}",style=MaterialTheme.typography.bodyMedium) }
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.SpaceBetween) {
             Spacer(Modifier.height(24.dp))
-            Button(onClick=onNext,modifier=Modifier.testTag("result_new")) { Text("لغز جديد") }
+            Column(horizontalAlignment=Alignment.CenterHorizontally) {
+                Text("اكتمل المستوى!",style=MaterialTheme.typography.headlineMedium,fontWeight=FontWeight.Bold,color=Color.White)
+                Spacer(Modifier.height(6.dp))
+                Text("✔ أُضيفت إلى مجموعتي",color=Color.White,style=MaterialTheme.typography.bodyLarge,modifier=Modifier.testTag("added"))
+                Spacer(Modifier.height(28.dp))
+                Box(contentAlignment=Alignment.BottomCenter) {
+                    Surface(shape=RoundedCornerShape(18.dp),color=Color.White,shadowElevation=8.dp,modifier=Modifier.fillMaxWidth(0.82f).aspectRatio(1f)) {
+                        Canvas(Modifier.fillMaxSize().padding(10.dp)) {
+                            val c=minOf(size.width/p.width,size.height/p.height)
+                            val ox=(size.width-c*p.width)/2; val oy=(size.height-c*p.height)/2
+                            val rev=reveal.value
+                            for(y in 0 until p.height) for(x in 0 until p.width) {
+                                val on=p.cells[y*p.width+x]; if(!on && pic?.full!=true) continue
+                                val col=pic?.colors?.get(y*p.width+x)?.let{Color(it)} ?: ink
+                                val r=if(on) ((rev*1.8f*(p.height+4)-y)/4f).coerceIn(0f,1f) else (((rev-.45f)*1.8f*(p.height+4)-y)/4f).coerceIn(0f,1f)
+                                val shown=if(on) androidx.compose.ui.graphics.lerp(Color(0xFF153B3B),col,r) else col.copy(alpha=r)
+                                if(on || r>0f) drawRect(shown,topLeft=Offset(ox+x*c,oy+y*c),size=Size(c+0.5f,c+0.5f))
+                            }
+                        }
+                    }
+                    Surface(shape=RoundedCornerShape(30.dp),color=Color.White,shadowElevation=4.dp,modifier=Modifier.offset(y=18.dp)) { Text(name,Modifier.padding(horizontal=22.dp,vertical=8.dp),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold,color=Color(0xFF14212B)) }
+                }
+                if(seconds!=null) { Spacer(Modifier.height(30.dp)); Text("الوقت ${seconds/60}:${(seconds%60).toString().padStart(2,'0')}",color=Color.White) }
+            }
+            Column(horizontalAlignment=Alignment.CenterHorizontally) {
+                Button(onClick=onNext,colors=ButtonDefaults.buttonColors(containerColor=Color.White,contentColor=Color(0xFF1273E6)),modifier=Modifier.fillMaxWidth().height(58.dp).testTag("result_new")) { Text("لعبة جديدة",fontWeight=FontWeight.Bold,fontSize=18.sp) }
+                TextButton(onClick=onMain,modifier=Modifier.testTag("result_main")) { Text("الرئيسية",color=Color.White,fontWeight=FontWeight.Bold,fontSize=17.sp) }
+            }
         }
     }
 }
@@ -253,11 +290,13 @@ fun Intro(onStart: () -> Unit) {
 @Composable
 fun Board(game: Game, revision: Int, fill: Boolean, dark: Boolean, modifier: Modifier, changed: () -> Unit) {
     val p=game.puzzle
-    val fg=if(dark) Color(0xFFE4F3EE) else Color(0xFF153B3B)
-    val muted=if(dark) Color(0xFF637D7B) else Color(0xFFA8B8B2)
-    val grid=if(dark) Color(0xFF50676A) else Color(0xFFA7BBB7)
+    val fg=if(dark) Color(0xFFE4F3EE) else Color(0xFF2F4058)
+    val chip=if(dark) Color(0xFF26363D) else Color(0xFFE8ECF6)
+    val bold=if(dark) Color(0xFFD5E0E2) else Color(0xFF14181F)
+    val muted=if(dark) Color(0xFF7F9A98) else Color(0xFFA3AAB8)
+    val grid=if(dark) Color(0xFF3F565A) else Color(0xFFD3D9E2)
     val paper=if(dark) Color(0xFF213439) else Color.White
-    val clue=if(dark) Color(0xFF193036) else Color(0xFFE6F0EB)
+    val clue=if(dark) Color(0xFF101D21) else Color(0xFFF7FAF8)
     val wrongRed=Color(0xFFD7263D)
     val sweepAnim = remember { androidx.compose.animation.core.Animatable(1f) }
     LaunchedEffect(game.sweepVersion) {
@@ -324,31 +363,42 @@ fun Board(game: Game, revision: Int, fill: Boolean, dark: Boolean, modifier: Mod
                     for(y in 0 until p.height)for(x in 0 until p.width) {
                         val v=game.marks[y*p.width+x]
                         val a=Offset(ox+offset.x+x*cell,oy+offset.y+y*cell)
-                        if(v==1)drawRoundRect(fg,a+Offset(cell*.08f,cell*.08f),Size(cell*.84f,cell*.84f),androidx.compose.ui.geometry.CornerRadius(cell*.09f))
+                        if(v==1)drawRect(fg,a,Size(cell+0.5f,cell+0.5f))
                         if(v==-1){
                             val so=game.sweepOrder[y*p.width+x]
                             val pr=if(so<0) 1f else ((sweepT*(maxOf(p.width,p.height)+4)-so)/4f).coerceIn(0f,1f)
-                            if(pr>0f){val m=muted.copy(alpha=pr);val k=.2f*pr
-                                drawLine(m,a+Offset(cell*(.5f-k),cell*(.5f-k)),a+Offset(cell*(.5f+k),cell*(.5f+k)),cell*.05f);drawLine(m,a+Offset(cell*(.5f+k),cell*(.5f-k)),a+Offset(cell*(.5f-k),cell*(.5f+k)),cell*.05f)}
+                            if(pr>0f){val m=fg.copy(alpha=pr*0.85f);val k=.2f*pr
+                                drawLine(m,a+Offset(cell*(.5f-k),cell*(.5f-k)),a+Offset(cell*(.5f+k),cell*(.5f+k)),cell*.07f);drawLine(m,a+Offset(cell*(.5f+k),cell*(.5f-k)),a+Offset(cell*(.5f-k),cell*(.5f+k)),cell*.07f)}
                         }
                         val er=game.errs[y*p.width+x]
                         if(v==0&&er==1)drawRoundRect(wrongRed,a+Offset(cell*.08f,cell*.08f),Size(cell*.84f,cell*.84f),androidx.compose.ui.geometry.CornerRadius(cell*.09f))
                         if(v==0&&er==-1){drawLine(wrongRed,a+Offset(cell*.25f,cell*.25f),a+Offset(cell*.75f,cell*.75f),cell*.09f);drawLine(wrongRed,a+Offset(cell*.75f,cell*.25f),a+Offset(cell*.25f,cell*.75f),cell*.09f)}
                     }
-                    for(x in 0..p.width)drawLine(grid,Offset(ox+offset.x+x*cell,oy),Offset(ox+offset.x+x*cell,size.height),if(x%5==0)2.5f else 1f)
-                    for(y in 0..p.height)drawLine(grid,Offset(ox,oy+offset.y+y*cell),Offset(size.width,oy+offset.y+y*cell),if(y%5==0)2.5f else 1f)
+                    for(x in 0..p.width)drawLine(if(x%5==0) bold else grid,Offset(ox+offset.x+x*cell,oy),Offset(ox+offset.x+x*cell,size.height),if(x%5==0)4f else 1f)
+                    for(y in 0..p.height)drawLine(if(y%5==0) bold else grid,Offset(ox,oy+offset.y+y*cell),Offset(size.width,oy+offset.y+y*cell),if(y%5==0)4f else 1f)
                 }
                 val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply{typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL);textAlign=Paint.Align.CENTER;textSize=minOf(base*.43f*zoom,base*.64f)}
                 fun number(n:Int,x:Float,y:Float,done:Boolean){val c=if(done)muted else fg;paint.color=android.graphics.Color.argb(255,(c.red*255).toInt(),(c.green*255).toInt(),(c.blue*255).toInt());drawContext.canvas.nativeCanvas.drawText(n.toString(),x,y-(paint.ascent()+paint.descent())/2,paint)}
                 clipRect(0f,oy,ox,size.height){
+                    for(y in 0 until p.height) drawRoundRect(if(game.rowDone(y)) paper else chip,Offset(2f,oy+offset.y+y*cell+cell*.06f),Size(ox-5f,cell*.88f),androidx.compose.ui.geometry.CornerRadius(cell*.15f))
                     for(y in 0 until p.height){val nums=p.rows[y];nums.forEachIndexed{i,n->number(n,ox-base*.3f-(nums.size-1-i)*base*.48f,oy+offset.y+(y+.5f)*cell,game.rowDone(y))}}
                 }
                 clipRect(ox,0f,size.width,oy){
+                    for(x in 0 until p.width) drawRoundRect(if(game.columnDone(x)) paper else chip,Offset(ox+offset.x+x*cell+cell*.06f,2f),Size(cell*.88f,oy-5f),androidx.compose.ui.geometry.CornerRadius(cell*.15f))
                     for(x in 0 until p.width){val nums=p.columns[x];nums.forEachIndexed{i,n->number(n,ox+offset.x+(x+.5f)*cell,oy-base*.3f-(nums.size-1-i)*base*.52f,game.columnDone(x))}}
                 }
-                drawLine(grid,Offset(ox,oy),Offset(size.width,oy),2f)
-                drawLine(grid,Offset(ox,oy),Offset(ox,size.height),2f)
             }
+        }
+    }
+}
+
+@Composable
+fun PicThumb(pic: Picture, modifier: Modifier) {
+    Canvas(modifier.background(Color(0xFFF6F8F6))) {
+        val c=minOf(size.width/pic.size,size.height/pic.size)
+        for(y in 0 until pic.size) for(x in 0 until pic.size) {
+            val i=y*pic.size+x
+            if(pic.cells[i]||pic.full) drawRect(Color(pic.colors[i]),topLeft=Offset(x*c,y*c),size=Size(c+0.5f,c+0.5f))
         }
     }
 }
