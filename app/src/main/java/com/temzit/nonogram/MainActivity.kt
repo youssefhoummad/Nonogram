@@ -111,40 +111,45 @@ class MainActivity : ComponentActivity() {
                         val hintBudget = intent.getIntExtra("hints",3)
                         var hintsLeft by remember(game) { mutableIntStateOf(hintBudget) }
                         var collection by remember { mutableStateOf(false) }
+                        var home by remember { mutableStateOf(!checkpoint && (intent.getBooleanExtra("home",false) || (!intent.hasExtra("size") && prefs.getBoolean("intro_seen",false)))) }
+                        var newMenu by remember { mutableStateOf(false) }
+                        fun startNew(n: Int, lo: Int, hi: Int) { size=n; serial++; seconds=0; daily=false; val np=Pictures.pickRange(pics,n,lo,hi,{prefs.getBoolean("done_$it",false)},picId); picId=np.id; game=Game(Puzzle(n,n,np.cells,np.id.hashCode())); revision++; home=false; newMenu=false }
                         val pic0 = pics.firstOrNull{it.id==picId}
                         fun restart(n: Int=size) { size=n; serial++; seconds=0; daily=false; val np=Pictures.pick(pics,n,{prefs.getBoolean("done_$it",false)},picId); picId=np.id; game=Game(Puzzle(n,n,np.cells,np.id.hashCode())); revision++ }
                         @Suppress("UNUSED_VARIABLE") val screenRevision = revision
-                        if(intro) Intro { prefs.edit().putBoolean("intro_seen",true).apply();intro=false } else Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), horizontalAlignment=Alignment.CenterHorizontally) {
+                        if(intro) Intro { prefs.edit().putBoolean("intro_seen",true).apply();intro=false;home=true } else if(home) HomeScreen(isDark,canContinue=!game.won&&!game.lost,levelName=when(pics.firstOrNull{it.id==picId}?.level){1->"سهل";2->"متوسط";3->"صعب";4->"خبير";else->"${size} × ${size}"},onContinue={home=false},onNew={newMenu=true}) else Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), horizontalAlignment=Alignment.CenterHorizontally) {
                             val blue=Color(0xFF2F80ED)
                             val title=when(pic0?.level){1->"سهل";2->"متوسط";3->"صعب";4->"خبير";else->"${size} × ${size}"}
                             Row(Modifier.fillMaxWidth().padding(horizontal=16.dp).padding(top=6.dp,bottom=2.dp),verticalAlignment=Alignment.CenterVertically) {
-                                Text("→",fontSize=30.sp,color=blue,modifier=Modifier.clickable{picker=true}.padding(8.dp).testTag("pictures_top"))
+                                Canvas(Modifier.size(44.dp).clickable{home=true}.padding(10.dp).testTag("back")) { val sw=3.dp.toPx(); drawLine(blue,Offset(size.width*.3f,size.height*.1f),Offset(size.width*.75f,size.height*.5f),sw,cap=androidx.compose.ui.graphics.StrokeCap.Round); drawLine(blue,Offset(size.width*.75f,size.height*.5f),Offset(size.width*.3f,size.height*.9f),sw,cap=androidx.compose.ui.graphics.StrokeCap.Round) }
                                 Text(title,Modifier.weight(1f).testTag("title"),textAlign=TextAlign.Center,style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
-                                Text("⚙",fontSize=28.sp,color=blue,modifier=Modifier.clickable{settings=true}.padding(8.dp).testTag("settings"))
+                                Canvas(Modifier.size(44.dp).clickable{settings=true}.padding(9.dp).testTag("settings")) { val sw=3.dp.toPx(); val xs=listOf(.65f,.3f,.55f); for(i in 0..2){ val y=size.height*(.15f+.35f*i); drawLine(blue,Offset(0f,y),Offset(size.width,y),sw,cap=androidx.compose.ui.graphics.StrokeCap.Round); drawCircle(Color.White,size.width*.17f,Offset(size.width*xs[i],y)); drawCircle(blue,size.width*.17f,Offset(size.width*xs[i],y),style=androidx.compose.ui.graphics.drawscope.Stroke(sw)) } }
                             }
                             Row(Modifier.padding(top=2.dp).semantics(mergeDescendants=true){contentDescription="الأخطاء ${game.mistakes}/3"}.testTag("lives"),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.CenterVertically) {
-                                for(i in 0 until 3) Text(if(i<3-game.mistakes) "❤" else "♡",fontSize=if(size==15) 28.sp else 34.sp,color=if(i<3-game.mistakes) Color(0xFFFF1F2E) else Color(0xFFB8BEC8))
+                                for(i in 0 until 3) Canvas(Modifier.size(34.dp)) { val w=size.width;val h=size.height
+                                    val path=androidx.compose.ui.graphics.Path().apply{moveTo(w/2,h*.92f);cubicTo(-w*.12f,h*.5f,w*.12f,h*.02f,w/2,h*.3f);cubicTo(w*.88f,h*.02f,w*1.12f,h*.5f,w/2,h*.92f);close()}
+                                    drawPath(path,if(i<3-game.mistakes) Color(0xFFFF2D3F) else Color(0xFFD5DAE2)) }
                             }
                             if(timer) Text("${seconds/60}:${(seconds%60).toString().padStart(2,'0')}",style=MaterialTheme.typography.labelMedium)
-                            if(size < 15) Text(if(fill) "املأ الخلايا لتكشف الصورة" else "ضع × في الخلايا الفارغة",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.height(if(size == 15) 0.dp else 6.dp))
                             key(game) { Board(game, revision, fill, isDark, Modifier.weight(1f)) { revision++ } }
                             Spacer(Modifier.height(if(size == 15) 2.dp else 8.dp))
                             if(size < 15) Text("كل رقم يصف مجموعة متصلة. اترك خلية بين مجموعتين.",style=MaterialTheme.typography.bodySmall,textAlign=TextAlign.Center,color=MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.height(2.dp))
-                            CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr) { Row(Modifier.fillMaxWidth().padding(horizontal=12.dp).padding(bottom=10.dp),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
-                                Text("↶",fontSize=26.sp,color=if(game.canUndo) blue else Color(0xFFB8BEC8),modifier=Modifier.clickable(enabled=game.canUndo){if(game.undo())revision++}.padding(10.dp).testTag("undo"))
+                            CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr) { Row(Modifier.fillMaxWidth().padding(horizontal=12.dp).padding(bottom=10.dp),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically) {
                                 Surface(shape=RoundedCornerShape(40.dp),color=if(isDark) Color(0xFF26363D) else Color(0xFFE8EEF4)) {
                                     Row(Modifier.padding(4.dp),verticalAlignment=Alignment.CenterVertically) {
                                         Box(Modifier.size(width=64.dp,height=54.dp).clip(RoundedCornerShape(30.dp)).background(if(!fill) (if(isDark) Color(0xFF3B525A) else Color.White) else Color.Transparent).clickable{fill=false}.testTag("cross"),contentAlignment=Alignment.Center) { Text("×",fontSize=34.sp,color=Color(0xFF7C8794)) }
                                         Box(Modifier.size(width=64.dp,height=54.dp).clip(RoundedCornerShape(30.dp)).background(if(fill) (if(isDark) Color(0xFF3B525A) else Color.White) else Color.Transparent).clickable{fill=true}.testTag("fill"),contentAlignment=Alignment.Center) { Box(Modifier.size(26.dp).background(if(isDark) Color(0xFFE4F3EE) else Color(0xFF2F4058))) }
                                     }
                                 }
-                                Box(Modifier.clip(RoundedCornerShape(40.dp)).background(if(isDark) Color(0xFF26363D) else Color(0xFFE8EEF4)).clickable(enabled=hintsLeft>0){if(game.hint()){hintsLeft--;revision++}}.size(58.dp).testTag("hint"),contentAlignment=Alignment.Center) {
-                                    Text("💡",fontSize=26.sp,modifier=Modifier.alpha(if(hintsLeft>0) 1f else .35f))
-                                    Box(Modifier.align(Alignment.TopEnd).size(22.dp).clip(RoundedCornerShape(11.dp)).background(blue),contentAlignment=Alignment.Center) { Text("${minOf(hintsLeft,9)}",color=Color.White,fontSize=12.sp,fontWeight=FontWeight.Bold) }
+                                Spacer(Modifier.width(34.dp))
+                                Box(Modifier.size(74.dp).testTag("hint_box"),contentAlignment=Alignment.Center) {
+                                    Box(Modifier.size(58.dp).clip(RoundedCornerShape(40.dp)).background(if(isDark) Color(0xFF26363D) else Color(0xFFE8EEF4)).clickable(enabled=hintsLeft>0){if(game.hint()){hintsLeft--;revision++}}.testTag("hint"),contentAlignment=Alignment.Center) {
+                                        Text("💡",fontSize=26.sp,modifier=Modifier.alpha(if(hintsLeft>0) 1f else .35f))
+                                    }
+                                    Box(Modifier.align(Alignment.TopEnd).size(24.dp).clip(RoundedCornerShape(12.dp)).background(blue),contentAlignment=Alignment.Center) { Text("${minOf(hintsLeft,9)}",color=Color.White,fontSize=13.sp,fontWeight=FontWeight.Bold) }
                                 }
-                                Text("↷",fontSize=26.sp,color=if(game.canRedo) blue else Color(0xFFB8BEC8),modifier=Modifier.clickable(enabled=game.canRedo){if(game.redo())revision++}.padding(10.dp).testTag("redo"))
                             } }
                         }
 
@@ -175,6 +180,12 @@ class MainActivity : ComponentActivity() {
                                 }
                             }},confirmButton={TextButton(onClick={picker=false}){Text("تم")}})
                         }
+                        if(newMenu) AlertDialog(onDismissRequest={newMenu=false},title={Text("اختر المستوى")},text={Column {
+                            TextButton(onClick={startNew(5,1,4)},modifier=Modifier.fillMaxWidth().testTag("diff_1")){Text("سهل · 5 × 5")}
+                            TextButton(onClick={startNew(10,1,4)},modifier=Modifier.fillMaxWidth().testTag("diff_2")){Text("متوسط · 10 × 10")}
+                            TextButton(onClick={startNew(15,1,3)},modifier=Modifier.fillMaxWidth().testTag("diff_3")){Text("صعب · 15 × 15")}
+                            TextButton(onClick={startNew(15,4,4)},modifier=Modifier.fillMaxWidth().testTag("diff_4")){Text("خبير · 15 × 15")}
+                        }},confirmButton={TextButton(onClick={newMenu=false}){Text("إلغاء")}})
                         if(collection) {
                             val got=pics.filter{prefs.getBoolean("done_${it.id}",false)}
                             AlertDialog(onDismissRequest={collection=false},title={Text("مجموعتي · ${got.size} / ${pics.size}")},text={
@@ -190,7 +201,7 @@ class MainActivity : ComponentActivity() {
                             Text("سلسلة لغز اليوم: ${prefs.getInt("streak",0)}"+(if(prefs.getBoolean("daily_done_$todayKey",false)) " (اليوم ✓)" else ""))
                         }},confirmButton={TextButton(onClick={showStats=false}){Text("تم")}})
                         if(game.lost) AlertDialog(onDismissRequest={},title={Text("انتهت المحاولة")},text={Text("ثلاثة أخطاء. جرّب لغزا جديدا وخذ وقتك مع الأرقام.")},confirmButton={TextButton(onClick={restart()},modifier=Modifier.testTag("result_new")){Text("لغز جديد")}},modifier=Modifier.testTag("loss"))
-                        if(game.won) WinReveal(game.puzzle,pics.firstOrNull{it.id==picId},isDark,seconds.takeIf{timer},onMain={picker=true}) { restart() }
+                        if(game.won && !home) WinReveal(game.puzzle,pics.firstOrNull{it.id==picId},isDark,seconds.takeIf{timer},onMain={home=true}) { restart() }
                     }
                 }
             }
@@ -400,5 +411,25 @@ fun PicThumb(pic: Picture, modifier: Modifier) {
             val i=y*pic.size+x
             if(pic.cells[i]||pic.full) drawRect(Color(pic.colors[i]),topLeft=Offset(x*c,y*c),size=Size(c+0.5f,c+0.5f))
         }
+    }
+}
+
+@Composable
+fun HomeScreen(dark: Boolean, canContinue: Boolean, levelName: String, onContinue: () -> Unit, onNew: () -> Unit) {
+    val top=if(dark) Color(0xFF0E1A1E) else Color(0xFFF4F9FF)
+    val bottom=if(dark) Color(0xFF14262B) else Color(0xFFE9F2FC)
+    val blue=Color(0xFF2F86EB)
+    Column(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(top,bottom))).statusBarsPadding().navigationBarsPadding().padding(horizontal=32.dp).testTag("home"),horizontalAlignment=Alignment.CenterHorizontally) {
+        Spacer(Modifier.weight(0.28f))
+        Text("نونوغرام",fontSize=58.sp,fontWeight=FontWeight.ExtraBold,color=if(dark) Color(0xFFE4F3EE) else Color(0xFF2F4058))
+        Spacer(Modifier.weight(0.72f))
+        if(canContinue) {
+            Button(onClick=onContinue,shape=RoundedCornerShape(40.dp),colors=ButtonDefaults.buttonColors(containerColor=blue,contentColor=Color.White),modifier=Modifier.fillMaxWidth().height(76.dp).testTag("home_continue")) {
+                Column(horizontalAlignment=Alignment.CenterHorizontally) { Text("متابعة اللعبة الحالية",fontWeight=FontWeight.Bold,fontSize=19.sp);Text(levelName,fontSize=14.sp,color=Color.White.copy(alpha=.7f)) }
+            }
+            Spacer(Modifier.height(14.dp))
+        }
+        Button(onClick=onNew,shape=RoundedCornerShape(40.dp),colors=ButtonDefaults.buttonColors(containerColor=Color.White,contentColor=blue),elevation=ButtonDefaults.buttonElevation(4.dp),modifier=Modifier.fillMaxWidth().height(66.dp).testTag("home_new")) { Text("لعبة جديدة",fontWeight=FontWeight.Bold,fontSize=19.sp) }
+        Spacer(Modifier.height(40.dp))
     }
 }

@@ -20,5 +20,11 @@ object Pictures {
         val pickLevel = if (size >= 10) fresh.maxOf { it.level } else fresh.minOf { it.level }
         return fresh.filter { it.level == pickLevel }.random()
     }
+    /** New game at a chosen difficulty: pictures of this size whose level is in lo..hi, unsolved first, lowest level first. */
+    fun pickRange(all: List<Picture>, size: Int, lo: Int, hi: Int, done: (String) -> Boolean, avoid: String?): Picture {
+        val at = all.filter { it.size == size && it.level in lo..hi }.ifEmpty { all.filter { it.size == size } }
+        val fresh = at.filter { !done(it.id) && it.id != avoid }.ifEmpty { at.filter { it.id != avoid } }.ifEmpty { at }
+        return fresh.random()
+    }
     fun load(c: Context): List<Picture> = parse(c.assets.open("packs.txt").bufferedReader(Charsets.UTF_8).use { it.readText() })
 }

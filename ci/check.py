@@ -72,7 +72,6 @@ print('PASS: mode switch, drag, cross, victory, 3-error loss, sizes, dark theme'
 launch(size=5)
 tap(wait('hint'));shot('10-hint')
 assert any(n.get('content-desc')=='الأخطاء 0/3' for n in nodes()), 'hint causes no mistakes'
-tap(wait('undo'));tap(wait('redo'))
 tap(wait('settings'))
 assert any(n.get('text')=='المؤقت' for n in nodes()), 'settings shows timer'
 assert any(n.get('text')=='شطب السطور المكتملة' for n in nodes()), 'settings shows auto-cross'
@@ -158,3 +157,10 @@ wait('win');time.sleep(.3);shot('31-win-reveal-early');time.sleep(1.0);shot('32-
 tap(wait('result_main'));time.sleep(1);shot('34-main-picker')
 launch(size=15);tap(wait('settings'));tap(wait_text('مجموعتي'));time.sleep(1);shot('35-collection')
 print('PASS: redesign shots')
+
+# Home page, new-game menu, hint badge.
+launch(size=15);tap(wait('back'));wait('home_continue');time.sleep(.5);shot('40-home')
+tap(wait('home_new'));time.sleep(.8);shot('41-new-menu')
+tap(wait('diff_4'));wait('board');time.sleep(.8);shot('42-expert-board')
+launch(size=5);tap(wait('hint'));time.sleep(.5);shot('43-hint-used')
+print('PASS: home and menu')
