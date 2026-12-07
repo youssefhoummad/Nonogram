@@ -182,12 +182,18 @@ class MainActivity : ComponentActivity() {
                                 }
                             }},confirmButton={TextButton(onClick={picker=false}){Text("تم")}})
                         }
-                        if(newMenu) AlertDialog(onDismissRequest={newMenu=false},title={Text("اختر المستوى")},text={Column {
-                            TextButton(onClick={startNew(5,1,4)},modifier=Modifier.fillMaxWidth().testTag("diff_1")){Text("سهل · 5 × 5")}
-                            TextButton(onClick={startNew(10,1,4)},modifier=Modifier.fillMaxWidth().testTag("diff_2")){Text("متوسط · 10 × 10")}
-                            TextButton(onClick={startNew(15,1,3)},modifier=Modifier.fillMaxWidth().testTag("diff_3")){Text("صعب · 15 × 15")}
-                            TextButton(onClick={startNew(15,4,4)},modifier=Modifier.fillMaxWidth().testTag("diff_4")){Text("خبير · 15 × 15")}
-                        }},confirmButton={TextButton(onClick={newMenu=false}){Text("إلغاء")}})
+                        if(newMenu) androidx.compose.ui.window.Dialog(onDismissRequest={newMenu=false},properties=androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth=false)) {
+                            CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Rtl) {
+                            Box(Modifier.fillMaxSize().clickable(indication=null,interactionSource=remember{androidx.compose.foundation.interaction.MutableInteractionSource()}){newMenu=false},contentAlignment=Alignment.BottomCenter) {
+                                Column(Modifier.fillMaxWidth().padding(horizontal=14.dp).padding(bottom=24.dp).clip(RoundedCornerShape(26.dp)).background(if(isDark) Color(0xFF1E2F35) else Color.White).testTag("new_menu")) {
+                                    val rows=listOf("سهل" to {startNew(5,1,4)},"متوسط" to {startNew(10,1,4)},"صعب" to {startNew(15,3,4)},"إلغاء" to {newMenu=false})
+                                    rows.forEachIndexed { i,(label,act) ->
+                                        Box(Modifier.fillMaxWidth().height(62.dp).clickable{act()},contentAlignment=Alignment.Center) { Text(label,fontSize=20.sp,color=Color(0xFF2F86EB)) }
+                                        if(i<rows.size-1) Box(Modifier.fillMaxWidth().padding(horizontal=16.dp).height(1.dp).background(Color(0x22000000)))
+                                    }
+                                }
+                            } }
+                        }
                         if(collection) {
                             val got=pics.filter{prefs.getBoolean("done_${it.id}",false)}
                             AlertDialog(onDismissRequest={collection=false},title={Text("مجموعتي · ${got.size} / ${pics.size}")},text={

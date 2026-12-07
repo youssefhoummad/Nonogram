@@ -161,7 +161,7 @@ print('PASS: redesign shots')
 # Home page, new-game menu, hint badge.
 launch(size=15);tap(wait('back'));wait('home_continue');time.sleep(.5);shot('40-home')
 tap(wait('home_new'));time.sleep(.8);shot('41-new-menu')
-tap(wait_text('خبير · 15 × 15'));wait('board');time.sleep(.8);shot('42-expert-board')
+tap(wait_text('صعب'));wait('board');time.sleep(.8);shot('42-expert-board')
 launch(size=5);tap(wait('hint'));time.sleep(.4);shot('43-hint-armed')
 x1,y1,x2,y2=bounds(wait('board'));sh('input','tap',str(x1+int((x2-x1)*.62)),str(y1+int((y2-y1)*.62)));time.sleep(.8);shot('44-hint-cell-filled')
 print('PASS: home and menu')
