@@ -76,11 +76,8 @@ tap(wait('settings'))
 assert any(n.get('text')=='المؤقت' for n in nodes()), 'settings shows timer'
 assert any(n.get('text')=='شطب السطور المكتملة' for n in nodes()), 'settings shows auto-cross'
 shot('11-settings')
-t=[n for n in nodes() if n.get('text')=='المؤقت'][0]
-x1,y1,x2,y2=bounds(t)
-# RTL row: the switch sits left of the label's weighted space.
-sh('input','tap',str(x1-40),str((y1+y2)//2));time.sleep(.6)
-tap(wait_text('تم'))
+tap(wait('set_timer'));time.sleep(.6)
+tap(wait('settings_back'))
 assert any(re.match('^\\d+:\\d\\d$',n.get('text') or '') for n in nodes()), 'timer visible after enabling'
 time.sleep(2)
 tap(wait('hint'));time.sleep(.5)
@@ -165,3 +162,8 @@ tap(wait_text('صعب'));wait('board');time.sleep(.8);shot('42-expert-board')
 launch(size=5);tap(wait('hint'));time.sleep(.4);shot('43-hint-armed')
 x1,y1,x2,y2=bounds(wait('board'));sh('input','tap',str(x1+int((x2-x1)*.62)),str(y1+int((y2-y1)*.62)));time.sleep(.8);shot('44-hint-cell-filled')
 print('PASS: home and menu')
+
+# Settings page shot.
+launch(size=5);tap(wait('settings'));time.sleep(.8);shot('50-settings')
+tap(wait('set_dark'));time.sleep(.8);shot('51-settings-dark')
+print('PASS: settings page')

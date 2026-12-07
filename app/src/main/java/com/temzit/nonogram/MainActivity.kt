@@ -75,12 +75,19 @@ class MainActivity : ComponentActivity() {
                         var settings by remember { mutableStateOf(false) }
                         var autoCross by remember { mutableStateOf(prefs.getBoolean("auto_cross",true)) }
                         var timer by remember { mutableStateOf(prefs.getBoolean("timer",false)) }
+                        var sounds by remember { mutableStateOf(prefs.getBoolean("sounds",false)) }
+                        var keepOn by remember { mutableStateOf(prefs.getBoolean("keep_on",false)) }
                         var seconds by remember { mutableIntStateOf(if(checkpoint)0 else prefs.getInt("seconds_$size",0)) }
                         var daily by remember { mutableStateOf(false) }
                         var picId by remember { mutableStateOf<String?>(startPic?.id) }
                         var picker by remember { mutableStateOf(false) }
                         var showStats by remember { mutableStateOf(false) }
                         var intro by remember { mutableStateOf(!checkpoint && !intent.hasExtra("size") && !prefs.getBoolean("intro_seen",false)) }
+                        val act = androidx.compose.ui.platform.LocalContext.current as android.app.Activity
+                        SideEffect { if(keepOn) act.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else act.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+                        var lastMistakes by remember(game) { mutableIntStateOf(game.mistakes) }
+                        LaunchedEffect(game.mistakes) { if(game.mistakes>lastMistakes && sounds) beep(false); lastMistakes=game.mistakes }
+                        LaunchedEffect(game.won) { if(game.won && sounds) beep(true) }
                         LaunchedEffect(Unit) { if(intent.getBooleanExtra("solve",false)) { repeat(game.puzzle.width*game.puzzle.height){game.hint()};revision++ } }
                         LaunchedEffect(game,timer,game.won,game.lost) { while(timer && !game.won && !game.lost) { kotlinx.coroutines.delay(1000);seconds++ } }
                         LaunchedEffect(game,game.won,game.lost) {
@@ -119,7 +126,7 @@ class MainActivity : ComponentActivity() {
                         val pic0 = pics.firstOrNull{it.id==picId}
                         fun restart(n: Int=size) { size=n; serial++; seconds=0; daily=false; val np=Pictures.pick(pics,n,{prefs.getBoolean("done_$it",false)},picId); picId=np.id; game=Game(Puzzle(n,n,np.cells,np.id.hashCode())); revision++ }
                         @Suppress("UNUSED_VARIABLE") val screenRevision = revision
-                        if(intro) Intro { prefs.edit().putBoolean("intro_seen",true).apply();intro=false;home=true } else if(home) HomeScreen(isDark,canContinue=!game.won&&!game.lost,levelName=when(pics.firstOrNull{it.id==picId}?.level){1->"سهل";2->"متوسط";3->"صعب";4->"خبير";else->"${size} × ${size}"},onContinue={home=false},onNew={newMenu=true}) else Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), horizontalAlignment=Alignment.CenterHorizontally) {
+                        if(intro) Intro { prefs.edit().putBoolean("intro_seen",true).apply();intro=false;home=true } else if(settings) SettingsPage(isDark,sounds,keepOn,timer,autoCross,onBack={settings=false},onSounds={sounds=it;prefs.edit().putBoolean("sounds",it).apply()},onKeepOn={keepOn=it;prefs.edit().putBoolean("keep_on",it).apply()},onDark={dark=it;themeSet=true;prefs.edit().putBoolean("dark",it).apply()},onTimer={timer=it;prefs.edit().putBoolean("timer",it).apply()},onAuto={autoCross=it;prefs.edit().putBoolean("auto_cross",it).apply()},onSystemTheme={themeSet=false;prefs.edit().remove("dark").apply()},dailyLabel=if(prefs.getBoolean("daily_done_$todayKey",false)) "لغز اليوم ✓" else "لغز اليوم",onDaily={daily=true;seconds=0;serial++;val dl=pics.filter{it.size==size};val dp=dl[dailySeed%dl.size];picId=dp.id;game=Game(Puzzle(size,size,dp.cells,dp.id.hashCode()));settings=false},onPictures={settings=false;picker=true},onCollection={settings=false;collection=true},onStats={settings=false;showStats=true},onHintLine={if(game.hint(true))revision++;settings=false},onClear={if(game.clear())revision++;settings=false}) else if(home) HomeScreen(isDark,canContinue=!game.won&&!game.lost,levelName=when(pics.firstOrNull{it.id==picId}?.level){1->"سهل";2->"متوسط";3->"صعب";4->"خبير";else->"${size} × ${size}"},onContinue={home=false},onNew={newMenu=true}) else Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), horizontalAlignment=Alignment.CenterHorizontally) {
                             val blue=Color(0xFF2F80ED)
                             val title=when(pic0?.level){1->"سهل";2->"متوسط";3->"صعب";4->"خبير";else->"${size} × ${size}"}
                             Row(Modifier.fillMaxWidth().padding(horizontal=16.dp).padding(top=6.dp,bottom=2.dp),verticalAlignment=Alignment.CenterVertically) {
@@ -155,20 +162,6 @@ class MainActivity : ComponentActivity() {
                             } }
                         }
 
-                        if(settings) AlertDialog(onDismissRequest={settings=false},title={Text("الإعدادات")},text={Column(Modifier.verticalScroll(rememberScrollState())) {
-                            Row(verticalAlignment=Alignment.CenterVertically){Text("شطب السطور المكتملة",Modifier.weight(1f));Switch(autoCross,{autoCross=it;prefs.edit().putBoolean("auto_cross",it).apply()})}
-                            Row(verticalAlignment=Alignment.CenterVertically){Text("المؤقت",Modifier.weight(1f));Switch(timer,{timer=it;prefs.edit().putBoolean("timer",it).apply()})}
-                            TextButton(onClick={settings=false;showStats=true},modifier=Modifier.testTag("stats")){Text("الإحصائيات")}
-                            TextButton(onClick={daily=true;seconds=0;serial++;val dl=pics.filter{it.size==size};val dp=dl[dailySeed%dl.size];picId=dp.id;game=Game(Puzzle(size,size,dp.cells,dp.id.hashCode()));settings=false},modifier=Modifier.testTag("daily")){Text(if(prefs.getBoolean("daily_done_$todayKey",false)) "لغز اليوم ✓" else "لغز اليوم")}
-                            TextButton(onClick={settings=false;picker=true},modifier=Modifier.testTag("pictures")){Text("الصور")}
-                            TextButton(onClick={settings=false;collection=true},modifier=Modifier.testTag("collection")){Text("مجموعتي")}
-                            TextButton(onClick={ dark=!isDark; themeSet=true; prefs.edit().putBoolean("dark",dark).apply() },modifier=Modifier.testTag("theme")) { Text(if(isDark) "فاتح ☀" else "داكن ☾") }
-                            TextButton(onClick={themeSet=false;prefs.edit().remove("dark").apply()}){Text("السمة حسب النظام")}
-                            TextButton(onClick={if(game.hint(true))revision++;settings=false}){Text("كشف سطر")}
-                            TextButton(onClick={if(game.clear())revision++;settings=false}){Text("مسح العلامات (الأخطاء تبقى)")}
-                            Row(horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){ for(n in listOf(5,10,15)) FilterChip(selected=size==n,onClick={settings=false;restart(n)},label={Text("$n × $n",fontSize=12.sp)},modifier=Modifier.testTag("size_$n")) }
-                            Text("الأخطاء تكشف فور حدوثها. التراجع لا يعيد الأرواح.",style=MaterialTheme.typography.bodySmall)
-                        }},confirmButton={TextButton(onClick={settings=false}){Text("تم")}})
                         if(picker) {
                             val cats=pics.map{it.category}.distinct()
                             var cat by remember { mutableStateOf(cats.first()) }
@@ -439,5 +432,72 @@ fun HomeScreen(dark: Boolean, canContinue: Boolean, levelName: String, onContinu
         }
         Button(onClick=onNew,shape=RoundedCornerShape(40.dp),colors=ButtonDefaults.buttonColors(containerColor=Color.White,contentColor=blue),elevation=ButtonDefaults.buttonElevation(4.dp),modifier=Modifier.fillMaxWidth().height(50.dp).testTag("home_new")) { Text("لعبة جديدة",fontWeight=FontWeight.Bold,fontSize=19.sp) }
         Spacer(Modifier.height(40.dp))
+    }
+}
+
+/** Own simple tones (system ToneGenerator, no audio assets): short low beep on a mistake, rising pair on a win. */
+fun beep(win: Boolean) {
+    try {
+        val t = android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 55)
+        if(win) { t.startTone(android.media.ToneGenerator.TONE_DTMF_9, 140) } else t.startTone(android.media.ToneGenerator.TONE_DTMF_0, 160)
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ t.release() }, 400)
+    } catch (_: Exception) {}
+}
+
+@Composable
+fun SettingsGroup(dark: Boolean, content: @Composable ColumnScope.() -> Unit) {
+    Surface(shape=RoundedCornerShape(16.dp),color=if(dark) Color(0xFF1E2F35) else Color.White,modifier=Modifier.fillMaxWidth().padding(horizontal=16.dp)) { Column(content=content) }
+}
+@Composable
+fun SettingToggle(label: String, checked: Boolean, tag: String, last: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable{onChange(!checked)}.padding(horizontal=16.dp).height(56.dp).testTag(tag),verticalAlignment=Alignment.CenterVertically) {
+        Text(label,Modifier.weight(1f),fontSize=17.sp)
+        Switch(checked,{onChange(it)},colors=SwitchDefaults.colors(checkedTrackColor=Color(0xFF2F86EB),checkedThumbColor=Color.White,uncheckedTrackColor=Color(0xFFE3E5EA),uncheckedThumbColor=Color.White,uncheckedBorderColor=Color(0xFFE3E5EA)))
+    }
+    if(!last) Box(Modifier.fillMaxWidth().padding(horizontal=16.dp).height(1.dp).background(Color(0x1A000000)))
+}
+@Composable
+fun SettingLink(label: String, tag: String, last: Boolean, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable{onClick()}.padding(horizontal=16.dp).height(56.dp).testTag(tag),verticalAlignment=Alignment.CenterVertically) {
+        Text(label,Modifier.weight(1f),fontSize=17.sp)
+        Text("‹",fontSize=26.sp,color=Color(0xFFB8BEC8))
+    }
+    if(!last) Box(Modifier.fillMaxWidth().padding(horizontal=16.dp).height(1.dp).background(Color(0x1A000000)))
+}
+@Composable
+fun SettingsPage(dark: Boolean, sounds: Boolean, keepOn: Boolean, timer: Boolean, autoCross: Boolean, onBack: () -> Unit, onSounds: (Boolean) -> Unit, onKeepOn: (Boolean) -> Unit, onDark: (Boolean) -> Unit, onTimer: (Boolean) -> Unit, onAuto: (Boolean) -> Unit, onSystemTheme: () -> Unit, dailyLabel: String, onDaily: () -> Unit, onPictures: () -> Unit, onCollection: () -> Unit, onStats: () -> Unit, onHintLine: () -> Unit, onClear: () -> Unit) {
+    val blue=Color(0xFF2F86EB)
+    Column(Modifier.fillMaxSize().background(if(dark) Color(0xFF0E1A1E) else Color(0xFFE9EDF2)).statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState())) {
+        Box(Modifier.fillMaxWidth().background(if(dark) Color(0xFF14262B) else Color.White).padding(vertical=8.dp,horizontal=8.dp)) {
+            Canvas(Modifier.align(Alignment.CenterStart).size(44.dp).clickable{onBack()}.padding(10.dp).testTag("settings_back")) { val sw=3.dp.toPx(); val w=this.size.width; val h=this.size.height; drawLine(blue,Offset(w*.3f,h*.1f),Offset(w*.75f,h*.5f),sw,cap=androidx.compose.ui.graphics.StrokeCap.Round); drawLine(blue,Offset(w*.75f,h*.5f),Offset(w*.3f,h*.9f),sw,cap=androidx.compose.ui.graphics.StrokeCap.Round) }
+            Text("الإعدادات",Modifier.align(Alignment.Center),fontSize=20.sp,fontWeight=FontWeight.Bold)
+        }
+        Spacer(Modifier.height(22.dp))
+        SettingsGroup(dark) {
+            SettingToggle("الأصوات",sounds,"set_sounds",false,onSounds)
+            SettingToggle("إبقاء الشاشة مضيئة",keepOn,"set_keep_on",true,onKeepOn)
+        }
+        Spacer(Modifier.height(22.dp))
+        SettingsGroup(dark) {
+            SettingToggle("الوضع الداكن",dark,"set_dark",false,onDark)
+            SettingToggle("المؤقت",timer,"set_timer",false,onTimer)
+            SettingToggle("شطب السطور المكتملة",autoCross,"set_auto",false,onAuto)
+            SettingLink("السمة حسب النظام","set_system_theme",true,onSystemTheme)
+        }
+        Spacer(Modifier.height(22.dp))
+        SettingsGroup(dark) {
+            SettingLink(dailyLabel,"daily",false,onDaily)
+            SettingLink("الصور","pictures",false,onPictures)
+            SettingLink("مجموعتي","collection",false,onCollection)
+            SettingLink("الإحصائيات","stats",true,onStats)
+        }
+        Spacer(Modifier.height(22.dp))
+        SettingsGroup(dark) {
+            SettingLink("كشف سطر","set_hint_line",false,onHintLine)
+            SettingLink("مسح العلامات (الأخطاء تبقى)","set_clear",true,onClear)
+        }
+        Spacer(Modifier.height(14.dp))
+        Text("الأخطاء تكشف فور حدوثها. التراجع لا يعيد الأرواح.",Modifier.padding(horizontal=24.dp),style=MaterialTheme.typography.bodySmall,color=Color(0xFF7C8794))
+        Spacer(Modifier.height(24.dp))
     }
 }
