@@ -111,11 +111,11 @@ sh('pm','clear',PKG);time.sleep(1)
 sh('am','start','-W','-n',PKG+'/.MainActivity');time.sleep(3)
 assert any(n.get('text')=='ابدأ' for n in nodes()), 'intro shows on first run'
 shot('16-intro')
-tap(wait_text('ابدأ'));wait('board');shot('17-intro-started')
+tap(wait_text('ابدأ'));wait('home_continue');shot('17-intro-home');tap(wait('home_continue'));wait('board');shot('17-intro-started')
 sh('am','force-stop',PKG)
 sh('am','start','-W','-n',PKG+'/.MainActivity');time.sleep(3)
 assert not any(n.get('text')=='ابدأ' for n in nodes()), 'intro shows once'
-wait('board')
+tap(wait('home_continue'));wait('board')
 print('PASS: intro once')
 
 # Stage7: picture picker.
