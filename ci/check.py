@@ -94,6 +94,8 @@ for _ in range(26):
 wait('win');shot('13-stats-win')
 tap(wait_text('لعبة جديدة'))
 tap(wait('settings'))
+sh('input','swipe','160','480','160','160','300');time.sleep(.6)
+sh('input','swipe','160','480','160','160','300');time.sleep(.6)
 tap(wait_text('الإحصائيات'))
 assert any('الفوز 1' in (n.get('text') or '') for n in nodes()), 'stats show one 5x5 win'
 shot('14-stats')
