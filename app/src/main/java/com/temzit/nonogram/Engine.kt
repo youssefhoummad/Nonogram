@@ -102,6 +102,13 @@ class Game(val puzzle: Puzzle) {
     var sweepVersion = 0; private set
     fun clearSweep() { sweepOrder.fill(-1) }
     var counted = false
+    /** Hint mode: while armed, the next tapped cell is filled with its correct type (filled or crossed). It costs one hint, never a life. */
+    var hintArmed = false
+    var hintsUsed = 0; private set
+    fun hintAt(i: Int): Boolean {
+        if(i !in marks.indices || won || lost || marks[i]!=0) return false
+        rememberMove(); marks[i]=if(puzzle.cells[i]) 1 else -1; errs[i]=0; hintsUsed++; hintArmed=false; finish(); return true
+    }
     private data class Snapshot(val marks: IntArray)
     private val undo = mutableListOf<Snapshot>()
     private val redo = mutableListOf<Snapshot>()
@@ -119,6 +126,7 @@ class Game(val puzzle: Puzzle) {
     }
     fun mark(index: Int, fill: Boolean): Boolean {
         if (index !in marks.indices || won || lost) return false
+        if(hintArmed) return hintAt(index)
         val value = if(fill) 1 else -1
         if(marks[index]!=0) return false // already marked (fill or cross): never a mistake
         if(puzzle.cells[index]!=fill) { mistakes++; errs[index]=if(puzzle.cells[index]) 1 else -1; return true }

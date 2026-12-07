@@ -109,7 +109,9 @@ class MainActivity : ComponentActivity() {
                         }
                         var fill by remember { mutableStateOf(true) }
                         val hintBudget = intent.getIntExtra("hints",3)
-                        var hintsLeft by remember(game) { mutableIntStateOf(hintBudget) }
+                        @Suppress("UNUSED_VARIABLE") val obs = revision
+                        val hintsLeft = (hintBudget - game.hintsUsed).coerceAtLeast(0)
+                        
                         var collection by remember { mutableStateOf(false) }
                         var home by remember { mutableStateOf(!checkpoint && (intent.getBooleanExtra("home",false) || (!intent.hasExtra("size") && prefs.getBoolean("intro_seen",false)))) }
                         var newMenu by remember { mutableStateOf(false) }
@@ -145,7 +147,7 @@ class MainActivity : ComponentActivity() {
                                 }
                                 Spacer(Modifier.width(34.dp))
                                 Box(Modifier.size(74.dp).testTag("hint_box"),contentAlignment=Alignment.Center) {
-                                    Box(Modifier.size(58.dp).clip(RoundedCornerShape(40.dp)).background(if(isDark) Color(0xFF26363D) else Color(0xFFE8EEF4)).clickable(enabled=hintsLeft>0){if(game.hint()){hintsLeft--;revision++}}.testTag("hint"),contentAlignment=Alignment.Center) {
+                                    Box(Modifier.size(58.dp).clip(RoundedCornerShape(40.dp)).background(if(game.hintArmed) blue.copy(alpha=.35f) else if(isDark) Color(0xFF26363D) else Color(0xFFE8EEF4)).clickable(enabled=hintsLeft>0||game.hintArmed){game.hintArmed=!game.hintArmed;revision++}.testTag("hint"),contentAlignment=Alignment.Center) {
                                         Text("💡",fontSize=26.sp,modifier=Modifier.alpha(if(hintsLeft>0) 1f else .35f))
                                     }
                                     Box(Modifier.align(Alignment.TopEnd).size(24.dp).clip(RoundedCornerShape(12.dp)).background(blue),contentAlignment=Alignment.Center) { Text("${minOf(hintsLeft,9)}",color=Color.White,fontSize=13.sp,fontWeight=FontWeight.Bold) }
@@ -361,9 +363,9 @@ fun Board(game: Game, revision: Int, fill: Boolean, dark: Boolean, modifier: Mod
                 }
                 .pointerInput(game,moving,zoom,offset) {
                     if(!moving) {
-                        var last=-1
-                        detectDragGestures(onDragStart={point->last=-1;hit(point)?.let{last=it;if(game.mark(it,currentFill))changed()}},onDrag={change,_->
-                            change.consume();hit(change.position)?.let{if(it!=last){last=it;if(game.mark(it,currentFill))changed()}}
+                        var last=-1;var hinted=false
+                        detectDragGestures(onDragStart={point->last=-1;hinted=game.hintArmed;hit(point)?.let{last=it;if(game.mark(it,currentFill))changed()}},onDrag={change,_->
+                            change.consume();if(!hinted) hit(change.position)?.let{if(it!=last){last=it;if(game.mark(it,currentFill))changed()}}
                         })
                     }
                 }) {

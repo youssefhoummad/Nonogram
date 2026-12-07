@@ -28,9 +28,9 @@ def wait_text(t):
 def shot(name):
  os.makedirs('screenshots',exist_ok=True)
  with open('screenshots/'+name+'.png','wb') as f:subprocess.run(['adb','exec-out','screencap','-p'],stdout=f,check=True)
-def launch(size=5,dark=False,checkpoint=False):
+def launch(size=5,dark=False,checkpoint=False,solve=False):
  sh('am','force-stop',PKG)
- sh('am','start','-W','-n',PKG+'/.MainActivity','--ei','size',str(size),'--ez','dark',str(dark).lower(),'--ez','checkpoint',str(checkpoint).lower(),'--ei','hints','99')
+ sh('am','start','-W','-n',PKG+'/.MainActivity','--ei','size',str(size),'--ez','dark',str(dark).lower(),'--ez','checkpoint',str(checkpoint).lower(),'--ei','hints','99','--ez','solve',str(solve).lower())
  time.sleep(3);wait('board')
 def geometry():
  x1,y1,x2,y2=bounds(wait('board'))
@@ -90,7 +90,7 @@ time.sleep(3);wait('board');shot('12-resumed')
 assert any(re.match('^\\d+:\\d\\d$',n.get('text') or '') for n in nodes()), 'timer setting persisted across restart'
 print('PASS: hint, undo/redo, settings, timer, resume')
 # Stage4: stats + daily.
-launch(size=5)
+launch(size=5,solve=True)
 for _ in range(26):
     if find('win'): break
     tap(wait('hint'))
@@ -136,7 +136,7 @@ shot('20-retap-no-mistake')
 print('PASS: retap marked cells')
 
 # Win reveal in dark mode.
-launch(size=5,dark=True)
+launch(size=5,dark=True,solve=True)
 for _ in range(26):
     if find('win'): break
     tap(wait('hint'))
@@ -162,5 +162,6 @@ print('PASS: redesign shots')
 launch(size=15);tap(wait('back'));wait('home_continue');time.sleep(.5);shot('40-home')
 tap(wait('home_new'));time.sleep(.8);shot('41-new-menu')
 tap(wait('diff_4'));wait('board');time.sleep(.8);shot('42-expert-board')
-launch(size=5);tap(wait('hint'));time.sleep(.5);shot('43-hint-used')
+launch(size=5);tap(wait('hint'));time.sleep(.4);shot('43-hint-armed')
+x1,y1,x2,y2=bounds(wait('board'));sh('input','tap',str(x1+int((x2-x1)*.62)),str(y1+int((y2-y1)*.62)));time.sleep(.8);shot('44-hint-cell-filled')
 print('PASS: home and menu')
