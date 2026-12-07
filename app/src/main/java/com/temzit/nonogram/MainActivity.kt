@@ -432,12 +432,12 @@ fun HomeScreen(dark: Boolean, canContinue: Boolean, levelName: String, onContinu
         Text("نونوغرام",fontSize=58.sp,fontWeight=FontWeight.ExtraBold,color=if(dark) Color(0xFFE4F3EE) else Color(0xFF2F4058))
         Spacer(Modifier.weight(0.72f))
         if(canContinue) {
-            Button(onClick=onContinue,shape=RoundedCornerShape(40.dp),colors=ButtonDefaults.buttonColors(containerColor=blue,contentColor=Color.White),modifier=Modifier.fillMaxWidth().height(76.dp).testTag("home_continue")) {
-                Column(horizontalAlignment=Alignment.CenterHorizontally) { Text("متابعة اللعبة الحالية",fontWeight=FontWeight.Bold,fontSize=19.sp);Text(levelName,fontSize=14.sp,color=Color.White.copy(alpha=.7f)) }
+            Button(onClick=onContinue,shape=RoundedCornerShape(40.dp),colors=ButtonDefaults.buttonColors(containerColor=blue,contentColor=Color.White),modifier=Modifier.fillMaxWidth().height(56.dp).testTag("home_continue")) {
+                Column(horizontalAlignment=Alignment.CenterHorizontally) { Text("متابعة اللعبة الحالية",fontWeight=FontWeight.Bold,fontSize=17.sp);Text(levelName,fontSize=12.sp,color=Color.White.copy(alpha=.7f)) }
             }
             Spacer(Modifier.height(14.dp))
         }
-        Button(onClick=onNew,shape=RoundedCornerShape(40.dp),colors=ButtonDefaults.buttonColors(containerColor=Color.White,contentColor=blue),elevation=ButtonDefaults.buttonElevation(4.dp),modifier=Modifier.fillMaxWidth().height(66.dp).testTag("home_new")) { Text("لعبة جديدة",fontWeight=FontWeight.Bold,fontSize=19.sp) }
+        Button(onClick=onNew,shape=RoundedCornerShape(40.dp),colors=ButtonDefaults.buttonColors(containerColor=Color.White,contentColor=blue),elevation=ButtonDefaults.buttonElevation(4.dp),modifier=Modifier.fillMaxWidth().height(50.dp).testTag("home_new")) { Text("لعبة جديدة",fontWeight=FontWeight.Bold,fontSize=19.sp) }
         Spacer(Modifier.height(40.dp))
     }
 }
