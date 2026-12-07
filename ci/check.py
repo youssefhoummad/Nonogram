@@ -154,7 +154,7 @@ sh('am','force-stop',PKG)
 sh('am','start','-W','-n',PKG+'/.MainActivity','--ei','size','15','--ez','solve','true')
 wait('win');time.sleep(.3);shot('31-win-reveal-early');time.sleep(1.0);shot('32-win-reveal-mid');time.sleep(4);shot('33-win-final')
 tap(wait('result_main'));time.sleep(1);shot('34-main-picker')
-launch(size=15);tap(wait('settings'));tap(wait_text('مجموعتي'));time.sleep(1);shot('35-collection')
+launch(size=15);tap(wait('settings'));sh('input','swipe','160','480','160','160','300');time.sleep(.6);tap(wait_text('مجموعتي'));time.sleep(1);shot('35-collection')
 print('PASS: redesign shots')
 
 # Home page, new-game menu, hint badge.
