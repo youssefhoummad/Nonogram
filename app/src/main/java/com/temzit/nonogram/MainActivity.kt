@@ -179,7 +179,7 @@ class MainActivity : ComponentActivity() {
                         if(newMenu) androidx.compose.ui.window.Dialog(onDismissRequest={newMenu=false},properties=androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth=false)) {
                             CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Rtl) {
                             Box(Modifier.fillMaxSize().clickable(indication=null,interactionSource=remember{androidx.compose.foundation.interaction.MutableInteractionSource()}){newMenu=false},contentAlignment=Alignment.BottomCenter) {
-                                Column(Modifier.fillMaxWidth().padding(horizontal=14.dp).padding(bottom=24.dp).clip(RoundedCornerShape(26.dp)).background(if(isDark) Color(0xFF1E2F35) else Color.White).testTag("new_menu")) {
+                                Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=14.dp).padding(bottom=16.dp).clip(RoundedCornerShape(26.dp)).background(if(isDark) Color(0xFF1E2F35) else Color.White).testTag("new_menu")) {
                                     val rows=listOf("سهل" to {startNew(5,1,4)},"متوسط" to {startNew(10,1,4)},"صعب" to {startNew(15,3,4)},"إلغاء" to {newMenu=false})
                                     rows.forEachIndexed { i,(label,act) ->
                                         Box(Modifier.fillMaxWidth().height(62.dp).clickable{act()},contentAlignment=Alignment.Center) { Text(label,fontSize=20.sp,color=Color(0xFF2F86EB)) }
@@ -426,7 +426,7 @@ fun HomeScreen(dark: Boolean, canContinue: Boolean, levelName: String, onContinu
         Text("نونوغرام",fontSize=58.sp,fontWeight=FontWeight.ExtraBold,color=if(dark) Color(0xFFE4F3EE) else Color(0xFF2F4058))
         Spacer(Modifier.weight(0.72f))
         if(canContinue) {
-            Button(onClick=onContinue,shape=RoundedCornerShape(40.dp),colors=ButtonDefaults.buttonColors(containerColor=blue,contentColor=Color.White),modifier=Modifier.fillMaxWidth().height(56.dp).testTag("home_continue")) {
+            Button(onClick=onContinue,shape=RoundedCornerShape(40.dp),contentPadding=PaddingValues(vertical=2.dp,horizontal=16.dp),colors=ButtonDefaults.buttonColors(containerColor=blue,contentColor=Color.White),modifier=Modifier.fillMaxWidth().height(64.dp).testTag("home_continue")) {
                 Column(horizontalAlignment=Alignment.CenterHorizontally) { Text("متابعة اللعبة الحالية",fontWeight=FontWeight.Bold,fontSize=17.sp);Text(levelName,fontSize=12.sp,color=Color.White.copy(alpha=.7f)) }
             }
             Spacer(Modifier.height(14.dp))
