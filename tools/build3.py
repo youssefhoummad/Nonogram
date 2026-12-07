@@ -98,7 +98,7 @@ for name,v in handart2.H10.items():
     cols=[cf(x,y) for y in range(10) for x in range(10)]
     put(name,10,g,cols,True)
 
-import handart3,handart4,handart5,handart6,handart8,handart9,json
+import handart3,handart4,handart5,handart6,handart8,handart9,handart10,json
 MASKS={k:v for k,v in json.load(open('masks.json')).items() if not v.get('fail') and v['score']<0.7}
 for name,(cat,rows,cmap) in handart3.ART.items():
     if name in MASKS: continue
