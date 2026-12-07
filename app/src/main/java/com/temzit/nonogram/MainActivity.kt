@@ -28,6 +28,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.*
@@ -460,7 +461,7 @@ fun SettingToggle(label: String, checked: Boolean, tag: String, last: Boolean, o
 fun SettingLink(label: String, tag: String, last: Boolean, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable{onClick()}.padding(horizontal=16.dp).height(56.dp).testTag(tag),verticalAlignment=Alignment.CenterVertically) {
         Text(label,Modifier.weight(1f),fontSize=17.sp)
-        Text("‹",fontSize=26.sp,color=Color(0xFFB8BEC8))
+        Text("‹",Modifier.clearAndSetSemantics{},fontSize=26.sp,color=Color(0xFFB8BEC8))
     }
     if(!last) Box(Modifier.fillMaxWidth().padding(horizontal=16.dp).height(1.dp).background(Color(0x1A000000)))
 }
