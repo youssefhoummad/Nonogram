@@ -4,6 +4,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
@@ -121,19 +123,16 @@ class MainActivity : ComponentActivity() {
                                 Text("⚙",fontSize=28.sp,color=blue,modifier=Modifier.clickable{settings=true}.padding(8.dp).testTag("settings"))
                             }
                             Row(Modifier.padding(top=2.dp).semantics(mergeDescendants=true){contentDescription="الأخطاء ${game.mistakes}/3"}.testTag("lives"),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.CenterVertically) {
-                                for(i in 0 until 3) Text(if(i<3-game.mistakes) "❤" else "♡",fontSize=34.sp,color=if(i<3-game.mistakes) Color(0xFFFF1F2E) else Color(0xFFB8BEC8))
+                                for(i in 0 until 3) Text(if(i<3-game.mistakes) "❤" else "♡",fontSize=if(size==15) 28.sp else 34.sp,color=if(i<3-game.mistakes) Color(0xFFFF1F2E) else Color(0xFFB8BEC8))
                             }
                             if(timer) Text("${seconds/60}:${(seconds%60).toString().padStart(2,'0')}",style=MaterialTheme.typography.labelMedium)
-                            Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                                for(n in listOf(5,10,15)) FilterChip(selected=size==n,onClick={restart(n)},label={Text("$n × $n",fontSize=12.sp)},modifier=Modifier.testTag("size_$n").height(30.dp))
-                            }
                             if(size < 15) Text(if(fill) "املأ الخلايا لتكشف الصورة" else "ضع × في الخلايا الفارغة",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.height(if(size == 15) 0.dp else 6.dp))
                             key(game) { Board(game, revision, fill, isDark, Modifier.weight(1f)) { revision++ } }
                             Spacer(Modifier.height(if(size == 15) 2.dp else 8.dp))
                             if(size < 15) Text("كل رقم يصف مجموعة متصلة. اترك خلية بين مجموعتين.",style=MaterialTheme.typography.bodySmall,textAlign=TextAlign.Center,color=MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.height(2.dp))
-                            Row(Modifier.fillMaxWidth().padding(horizontal=12.dp).padding(bottom=14.dp),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
+                            CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr) { Row(Modifier.fillMaxWidth().padding(horizontal=12.dp).padding(bottom=10.dp),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
                                 Text("↶",fontSize=26.sp,color=if(game.canUndo) blue else Color(0xFFB8BEC8),modifier=Modifier.clickable(enabled=game.canUndo){if(game.undo())revision++}.padding(10.dp).testTag("undo"))
                                 Surface(shape=RoundedCornerShape(40.dp),color=if(isDark) Color(0xFF26363D) else Color(0xFFE8EEF4)) {
                                     Row(Modifier.padding(4.dp),verticalAlignment=Alignment.CenterVertically) {
@@ -143,23 +142,24 @@ class MainActivity : ComponentActivity() {
                                 }
                                 Box(Modifier.clip(RoundedCornerShape(40.dp)).background(if(isDark) Color(0xFF26363D) else Color(0xFFE8EEF4)).clickable(enabled=hintsLeft>0){if(game.hint()){hintsLeft--;revision++}}.size(58.dp).testTag("hint"),contentAlignment=Alignment.Center) {
                                     Text("💡",fontSize=26.sp,modifier=Modifier.alpha(if(hintsLeft>0) 1f else .35f))
-                                    Box(Modifier.align(Alignment.TopEnd).size(22.dp).clip(RoundedCornerShape(11.dp)).background(blue),contentAlignment=Alignment.Center) { Text("$hintsLeft",color=Color.White,fontSize=12.sp,fontWeight=FontWeight.Bold) }
+                                    Box(Modifier.align(Alignment.TopEnd).size(22.dp).clip(RoundedCornerShape(11.dp)).background(blue),contentAlignment=Alignment.Center) { Text("${minOf(hintsLeft,9)}",color=Color.White,fontSize=12.sp,fontWeight=FontWeight.Bold) }
                                 }
                                 Text("↷",fontSize=26.sp,color=if(game.canRedo) blue else Color(0xFFB8BEC8),modifier=Modifier.clickable(enabled=game.canRedo){if(game.redo())revision++}.padding(10.dp).testTag("redo"))
-                            }
+                            } }
                         }
 
-                        if(settings) AlertDialog(onDismissRequest={settings=false},title={Text("الإعدادات")},text={Column {
+                        if(settings) AlertDialog(onDismissRequest={settings=false},title={Text("الإعدادات")},text={Column(Modifier.verticalScroll(rememberScrollState())) {
                             Row(verticalAlignment=Alignment.CenterVertically){Text("شطب السطور المكتملة",Modifier.weight(1f));Switch(autoCross,{autoCross=it;prefs.edit().putBoolean("auto_cross",it).apply()})}
                             Row(verticalAlignment=Alignment.CenterVertically){Text("المؤقت",Modifier.weight(1f));Switch(timer,{timer=it;prefs.edit().putBoolean("timer",it).apply()})}
-                            TextButton(onClick={themeSet=false;prefs.edit().remove("dark").apply()}){Text("السمة حسب النظام")}
-                            TextButton(onClick={if(game.hint(true))revision++;settings=false}){Text("كشف سطر")}
-                            TextButton(onClick={if(game.clear())revision++;settings=false}){Text("مسح العلامات (الأخطاء تبقى)")}
+                            TextButton(onClick={settings=false;showStats=true},modifier=Modifier.testTag("stats")){Text("الإحصائيات")}
                             TextButton(onClick={daily=true;seconds=0;serial++;val dl=pics.filter{it.size==size};val dp=dl[dailySeed%dl.size];picId=dp.id;game=Game(Puzzle(size,size,dp.cells,dp.id.hashCode()));settings=false},modifier=Modifier.testTag("daily")){Text(if(prefs.getBoolean("daily_done_$todayKey",false)) "لغز اليوم ✓" else "لغز اليوم")}
                             TextButton(onClick={settings=false;picker=true},modifier=Modifier.testTag("pictures")){Text("الصور")}
                             TextButton(onClick={settings=false;collection=true},modifier=Modifier.testTag("collection")){Text("مجموعتي")}
                             TextButton(onClick={ dark=!isDark; themeSet=true; prefs.edit().putBoolean("dark",dark).apply() },modifier=Modifier.testTag("theme")) { Text(if(isDark) "فاتح ☀" else "داكن ☾") }
-                            TextButton(onClick={settings=false;showStats=true},modifier=Modifier.testTag("stats")){Text("الإحصائيات")}
+                            TextButton(onClick={themeSet=false;prefs.edit().remove("dark").apply()}){Text("السمة حسب النظام")}
+                            TextButton(onClick={if(game.hint(true))revision++;settings=false}){Text("كشف سطر")}
+                            TextButton(onClick={if(game.clear())revision++;settings=false}){Text("مسح العلامات (الأخطاء تبقى)")}
+                            Row(horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){ for(n in listOf(5,10,15)) FilterChip(selected=size==n,onClick={settings=false;restart(n)},label={Text("$n × $n",fontSize=12.sp)},modifier=Modifier.testTag("size_$n")) }
                             Text("الأخطاء تكشف فور حدوثها. التراجع لا يعيد الأرواح.",style=MaterialTheme.typography.bodySmall)
                         }},confirmButton={TextButton(onClick={settings=false}){Text("تم")}})
                         if(picker) {
