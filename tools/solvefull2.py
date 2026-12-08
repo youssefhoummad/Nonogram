@@ -1,7 +1,7 @@
 # Size-generic mask search for full-grid scenes. Per-size targets: 5x5 easy (f1>=0.6), 10x10 easy-medium (f1>=0.35), 15x15 deduction (score<0.7).
 import sys,json,random,itertools,time
 sys.path.insert(0,'.')
-import handart3,handart11,handart12
+import handart3,handart11,handart12,handart13
 from solver import difficulty,solution_info,clues
 def G(bits,n): return [''.join(bits[y*n:(y+1)*n]) for y in range(n)]
 def ok_lines(g):
