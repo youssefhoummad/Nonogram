@@ -98,8 +98,8 @@ for name,v in handart2.H10.items():
     cols=[cf(x,y) for y in range(10) for x in range(10)]
     put(name,10,g,cols,True)
 
-import handart3,handart4,handart5,handart6,handart8,handart9,handart10,json
-MASKS={k:v for k,v in json.load(open('masks.json')).items() if not v.get('fail') and v['score']<0.7}
+import handart3,handart4,handart5,handart6,handart8,handart9,handart10,handart11,json
+MASKS={k:v for k,v in json.load(open('masks.json')).items() if not v.get('fail') and (v.get('size',15)<15 or v['score']<0.7)}
 for name,(cat,rows,cmap) in handart3.ART.items():
     if name in MASKS: continue
     n=len(rows)
@@ -247,9 +247,12 @@ for name,v in MASKS.items():
     assert len(pal)<=36
     dg='0123456789abcdefghijklmnopqrstuvwxyz'
     f1=v['score'] if v['score']>=0 else 0.0
-    FULL.append({'c':v['cat'],'n':name,'s':15,'b':v['mask'],'p':','.join(pal),'d':''.join(dg[idx[c]] for c in flat),'f1':f1,'full':1,'ded':v['score']<0})
+    FULL.append({'c':v['cat'],'n':name,'s':v.get('size',15),'b':v['mask'],'p':','.join(pal),'d':''.join(dg[idx[c]] for c in flat),'f1':f1,'full':1,'ded':v['score']<0})
 def lvl(o):
-    if o.get('full'): return 4 if o['ded'] else (1 if o['f1']>=0.6 else 2 if o['f1']>=0.35 else 3)
+    if o.get('full'):
+        if o['s']==5: return 1
+        if o['s']==10: return 1 if o['f1']>=0.6 else (2 if o['f1']>=0.35 else 3)
+        return 4 if o['ded'] else (1 if o['f1']>=0.6 else 2 if o['f1']>=0.35 else 3)
     if (o['n'],o['s']) in DED: return 4
     if o['s']==5: return 1
     f=o.get('f1',1.0)

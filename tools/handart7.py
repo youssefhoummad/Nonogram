@@ -1,7 +1,7 @@
 # Mask + full-colour scenes. Usage: python3 handart7.py [seconds_budget]  (resumable, cache masks.json)
 import json,os,sys,time,random,itertools
 sys.path.insert(0,'.')
-import handart3,handart4,handart5,handart6,handart8,handart9,handart10
+import handart3,handart4,handart5,handart6,handart8,handart9,handart10,handart11
 from solver import difficulty,solution_info,clues
 SCENES=[k for k,v in handart3.ART.items() if len(v[1])==15]
 SKY1='#9FD3F0';SKY2='#C4E4F3';GRD='#E3EFD6'
