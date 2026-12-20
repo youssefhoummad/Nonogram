@@ -169,3 +169,10 @@ print('PASS: home and menu')
 launch(size=5);tap(wait('settings'));time.sleep(.8);shot('50-settings')
 tap(wait('set_dark'));time.sleep(.8);shot('51-settings-dark')
 print('PASS: settings page')
+# Capture the installed app icon in the Android launcher app drawer.
+sh('input','keyevent','3');time.sleep(1)
+_screen=list(map(int,re.findall(r'Physical size: (\d+)x(\d+)',sh('wm','size'))[0]))
+sh('input','swipe',str(_screen[0]//2),str(_screen[1]-40),str(_screen[0]//2),str(_screen[1]//3),'500')
+time.sleep(2);shot('60-launcher-icon')
+assert any(n.get('text')=='نونوغرام' for n in nodes()), 'launcher icon label'
+print('PASS: launcher icon visible')

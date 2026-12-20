@@ -10,7 +10,7 @@ android {
         applicationId = "com.temzit.nonogram"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
+        versionCode = 2
         versionName = "0.1.0-checkpoint"
     }
     signingConfigs {
@@ -23,6 +23,7 @@ android {
     }
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
