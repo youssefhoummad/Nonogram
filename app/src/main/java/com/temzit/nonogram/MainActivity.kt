@@ -126,6 +126,8 @@ class MainActivity : ComponentActivity() {
                         fun startNew(n: Int, lo: Int, hi: Int) { size=n; serial++; seconds=0; daily=false; val np=Pictures.pickRange(pics,n,lo,hi,{prefs.getBoolean("done_$it",false)},picId); picId=np.id; game=Game(Puzzle(n,n,np.cells,np.id.hashCode())); revision++; home=false; newMenu=false }
                         val pic0 = pics.firstOrNull{it.id==picId}
                         fun restart(n: Int=size) { size=n; serial++; seconds=0; daily=false; val np=Pictures.pick(pics,n,{prefs.getBoolean("done_$it",false)},picId); picId=np.id; game=Game(Puzzle(n,n,np.cells,np.id.hashCode())); revision++ }
+                        // Replay the same puzzle: same cells, same seed, marks and errors cleared.
+                        fun replay() { val p=game.puzzle; serial++; seconds=0; game=Game(Puzzle(p.width,p.height,p.cells,p.seed)); revision++ }
                         @Suppress("UNUSED_VARIABLE") val screenRevision = revision
                         if(intro) Intro { prefs.edit().putBoolean("intro_seen",true).apply();intro=false;home=true } else if(settings) SettingsPage(isDark,sounds,keepOn,timer,autoCross,onBack={settings=false},onSounds={sounds=it;prefs.edit().putBoolean("sounds",it).apply()},onKeepOn={keepOn=it;prefs.edit().putBoolean("keep_on",it).apply()},onDark={dark=it;themeSet=true;prefs.edit().putBoolean("dark",it).apply()},onTimer={timer=it;prefs.edit().putBoolean("timer",it).apply()},onAuto={autoCross=it;prefs.edit().putBoolean("auto_cross",it).apply()},onSystemTheme={themeSet=false;prefs.edit().remove("dark").apply()},dailyLabel=if(prefs.getBoolean("daily_done_$todayKey",false)) "لغز اليوم ✓" else "لغز اليوم",onDaily={daily=true;seconds=0;serial++;val dl=pics.filter{it.size==size};val dp=dl[dailySeed%dl.size];picId=dp.id;game=Game(Puzzle(size,size,dp.cells,dp.id.hashCode()));settings=false},onPictures={settings=false;picker=true},onCollection={settings=false;collection=true},onStats={settings=false;showStats=true},onHintLine={if(game.hint(true))revision++;settings=false},onClear={if(game.clear())revision++;settings=false}) else if(home) HomeScreen(isDark,canContinue=!game.won&&!game.lost,levelName=when(pics.firstOrNull{it.id==picId}?.level){1->"سهل";2->"متوسط";3->"صعب";4->"خبير";else->"${size} × ${size}"},onContinue={home=false},onNew={newMenu=true}) else Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), horizontalAlignment=Alignment.CenterHorizontally) {
                             val blue=Color(0xFF2F80ED)
@@ -202,8 +204,9 @@ class MainActivity : ComponentActivity() {
                                 Text("$n × $n: الفوز $w، الخسارة $l"+(if(bt>0) "، أفضل وقت ${bt/60}:${(bt%60).toString().padStart(2,'0')}" else "")) }
                             Text("سلسلة لغز اليوم: ${prefs.getInt("streak",0)}"+(if(prefs.getBoolean("daily_done_$todayKey",false)) " (اليوم ✓)" else ""))
                         }},confirmButton={TextButton(onClick={showStats=false}){Text("تم")}})
-                        if(game.lost) AlertDialog(onDismissRequest={},title={Text("انتهت المحاولة")},text={Text("ثلاثة أخطاء. جرّب لغزا جديدا وخذ وقتك مع الأرقام.")},confirmButton={TextButton(onClick={restart()},modifier=Modifier.testTag("result_new")){Text("لغز جديد")}},modifier=Modifier.testTag("loss"))
-                        if(game.won && !home) WinReveal(game.puzzle,pics.firstOrNull{it.id==picId},isDark,seconds.takeIf{timer},onMain={home=true}) { restart() }
+                        // Lost: replaying the same puzzle is the primary action, a new game stays available beside it.
+                        if(game.lost) AlertDialog(onDismissRequest={},title={Text("انتهت المحاولة")},text={Text("ثلاثة أخطاء. جرّب لغزا جديدا وخذ وقتك مع الأرقام.")},confirmButton={Button(onClick={replay()},modifier=Modifier.testTag("result_again")){Text("إعادة نفس اللعبة")}},dismissButton={TextButton(onClick={restart()},modifier=Modifier.testTag("result_new")){Text("لعبة جديدة")}},modifier=Modifier.testTag("loss"))
+                        if(game.won && !home) WinReveal(game.puzzle,pics.firstOrNull{it.id==picId},isDark,seconds.takeIf{timer},onMain={home=true},onNext={restart()},onAgain={replay()})
                     }
                 }
             }
@@ -214,7 +217,7 @@ class MainActivity : ComponentActivity() {
 
 /** Win reveal: the solved picture large in a framed card with its name, light confetti in the app palette. */
 @Composable
-fun WinReveal(p: Puzzle, pic: Picture?, dark: Boolean, seconds: Int?, onMain: () -> Unit, onNext: () -> Unit) {
+fun WinReveal(p: Puzzle, pic: Picture?, dark: Boolean, seconds: Int?, onMain: () -> Unit, onNext: () -> Unit, onAgain: () -> Unit) {
     val top=if(dark) Color(0xFF0E2A2C) else Color(0xFFDFF3EE)
     val bottom=if(dark) Color(0xFF101D21) else Color(0xFFF7FAF8)
     val ink=MaterialTheme.colorScheme.primary
@@ -271,7 +274,10 @@ fun WinReveal(p: Puzzle, pic: Picture?, dark: Boolean, seconds: Int?, onMain: ()
             }
             Column(horizontalAlignment=Alignment.CenterHorizontally) {
                 Button(onClick=onNext,colors=ButtonDefaults.buttonColors(containerColor=Color.White,contentColor=Color(0xFF1273E6)),modifier=Modifier.fillMaxWidth().height(58.dp).testTag("result_new")) { Text("لعبة جديدة",fontWeight=FontWeight.Bold,fontSize=18.sp) }
-                TextButton(onClick=onMain,modifier=Modifier.testTag("result_main")) { Text("الرئيسية",color=Color.White,fontWeight=FontWeight.Bold,fontSize=17.sp) }
+                Row(horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.CenterVertically) {
+                    TextButton(onClick=onAgain,modifier=Modifier.testTag("result_again")) { Text("إعادة نفس اللعبة",color=Color.White,fontWeight=FontWeight.Bold,fontSize=17.sp) }
+                    TextButton(onClick=onMain,modifier=Modifier.testTag("result_main")) { Text("الرئيسية",color=Color.White,fontWeight=FontWeight.Bold,fontSize=17.sp) }
+                }
             }
         }
     }

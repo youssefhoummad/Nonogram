@@ -52,9 +52,20 @@ for y,row in enumerate(['01110','11111','11111','01110','00100']):
  for x,v in enumerate(row):
   if v=='1':cell(x,y)
 shot('03-before-win-check');wait('win');shot('03-win')
+# Win: a new game is the primary action, replaying the same puzzle is offered beside it.
+assert any(n.get('text')=='لعبة جديدة' for n in nodes()), 'win screen offers a new game'
+assert any(n.get('text')=='إعادة نفس اللعبة' for n in nodes()), 'win screen offers the same puzzle'
+tap(wait('result_again'));wait('board');time.sleep(.6);shot('03a-win-replay-same')
+assert any(n.get('content-desc')=='الأخطاء 0/3' for n in nodes()), 'replaying after a win starts the same puzzle with no errors'
 launch(checkpoint=True)
 for _ in range(3):cell(0,0)
 wait('loss');shot('04-three-mistakes')
+# Loss: replaying the same puzzle is the primary action, a new game is offered beside it.
+assert any(n.get('text')=='إعادة نفس اللعبة' for n in nodes()), 'loss dialog offers the same puzzle'
+assert any(n.get('text')=='لعبة جديدة' for n in nodes()), 'loss dialog offers a new game'
+tap(wait_text('إعادة نفس اللعبة'));wait('board');time.sleep(.6);shot('04a-loss-replay-same')
+assert any(n.get('content-desc')=='الأخطاء 0/3' for n in nodes()), 'replaying after a loss starts the same puzzle with no errors'
+assert not any(n.get('text')=='انتهت المحاولة' for n in nodes()), 'loss dialog closes on replay'
 launch(size=15,dark=True);shot('05-15x15-dark')
 b= bounds(wait('board')); screen=list(map(int,re.findall(r'Physical size: (\d+)x(\d+)',sh('wm','size'))[0]))
 assert b[0]<=1 and b[2]>=screen[0]-1, '15x15 uses full screen width: '+str(b)
