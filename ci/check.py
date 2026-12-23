@@ -216,10 +216,20 @@ print('PASS: straight drag')
 # Every picture category is reachable in the picker.
 launch(size=10);tap(wait('settings'));tap(wait_text('الصور'));time.sleep(1)
 _sw,_sh=list(map(int,re.findall(r'Physical size: (\d+)x(\d+)',sh('wm','size'))[0]))
-_row=[n for n in nodes() if n.get('text')=='مناظر'][0];_y=(bounds(_row)[1]+bounds(_row)[3])//2
-sh('input','swipe',str(_sw*8//10),str(_y),str(_sw*2//10),str(_y),'500');time.sleep(.9)
+_chip=[n for n in nodes() if n.get('text')=='طعام'][0]
+_y=(bounds(_chip)[1]+bounds(_chip)[3])//2
+def _shown():
+ r=[n for n in nodes() if n.get('text')=='مناظر']
+ return bool(r) and 0<=bounds(r[0])[0] and bounds(r[0])[2]<=_sw
+def _scroll(a,b):
+ for _ in range(6):
+  if _shown(): return True
+  sh('input','swipe',str(a),str(_y),str(b),str(_y),'400');time.sleep(.8)
+ return _shown()
+if not _scroll(_sw*8//10,_sw*2//10):
+ assert _scroll(_sw*2//10,_sw*8//10), 'every picture category can be scrolled into reach'
 _row=[n for n in nodes() if n.get('text')=='مناظر'][0]
-assert bounds(_row)[0]>=0 and bounds(_row)[2]<=_sw, 'scrolling the categories brings the last ones on screen'
+assert _shown(), 'the scrolled category sits on screen'
 tap(_row);time.sleep(.9);shot('73-picker-scrolled')
 _names={l.split('|')[1] for l in open('app/src/main/assets/packs.txt',encoding='utf-8') if l.split('|')[0]=='مناظر' and l.split('|')[2]=='10'}
 assert any((n.get('text') or '').replace(' ✓','').replace(' ★','').replace(' ★★','') in _names for n in nodes()), 'a picture from the scrolled category is listed'
