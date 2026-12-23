@@ -27,4 +27,13 @@ object Pictures {
         return fresh.random()
     }
     fun load(c: Context): List<Picture> = parse(c.assets.open("packs.txt").bufferedReader(Charsets.UTF_8).use { it.readText() })
+    /** The closest size that actually has pictures; an intent extra or an old preference can name a size with none. */
+    fun nearestSize(all: List<Picture>, asked: Int): Int {
+        val sizes = all.map { it.size }.distinct().sorted()
+        return when {
+            sizes.isEmpty() -> asked
+            asked in sizes -> asked
+            else -> sizes.minByOrNull { kotlin.math.abs(it - asked) } ?: asked
+        }
+    }
 }

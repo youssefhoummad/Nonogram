@@ -187,3 +187,47 @@ sh('input','swipe',str(_screen[0]//2),str(_screen[1]-40),str(_screen[0]//2),str(
 time.sleep(2);shot('60-launcher-icon')
 assert any(n.get('text')=='نونوغرام' for n in nodes()), 'launcher icon label'
 print('PASS: launcher icon visible')
+
+# System back walks back inside the app and never closes it.
+launch(size=5)
+sh('input','keyevent','4');time.sleep(1.2)
+assert any(n.get('text')=='لعبة جديدة' for n in nodes()), 'system back returns to the start screen'
+shot('70-back-to-home')
+sh('input','keyevent','4');time.sleep(1.2)
+assert any(n.get('text')=='لعبة جديدة' for n in nodes()), 'back on the start screen keeps the app open'
+launch(size=5);tap(wait('settings'));time.sleep(.6)
+sh('input','keyevent','4');time.sleep(1.2)
+assert any(n.get('resource-id')=='board' for n in nodes()), 'back from settings returns to the board'
+shot('71-back-from-settings')
+launch(size=5);tap(wait('settings'));tap(wait_text('الصور'));time.sleep(.8)
+sh('input','keyevent','4');time.sleep(1.2)
+assert any(n.get('resource-id')=='board' for n in nodes()), 'back closes the picture picker'
+print('PASS: system back')
+
+# One drag draws one straight line: a finger that wanders off it marks nothing else.
+launch(checkpoint=True)
+tap(wait('fill'))
+ox,oy,c=geometry()
+sh('input','swipe',str(round(ox+.5*c)),str(round(oy+2.2*c)),str(round(ox+4.4*c)),str(round(oy+3.2*c)),'800')
+time.sleep(1.2);shot('72-straight-drag')
+assert any(n.get('content-desc')=='الأخطاء 0/3' for n in nodes()), 'a wandering drag stays on its own line'
+print('PASS: straight drag')
+
+# Every picture category is reachable in the picker.
+launch(size=10);tap(wait('settings'));tap(wait_text('الصور'));time.sleep(1)
+_sw,_sh=list(map(int,re.findall(r'Physical size: (\d+)x(\d+)',sh('wm','size'))[0]))
+_row=[n for n in nodes() if n.get('text')=='مناظر'][0];_y=(bounds(_row)[1]+bounds(_row)[3])//2
+sh('input','swipe',str(_sw*8//10),str(_y),str(_sw*2//10),str(_y),'500');time.sleep(.9)
+_row=[n for n in nodes() if n.get('text')=='مناظر'][0]
+assert bounds(_row)[0]>=0 and bounds(_row)[2]<=_sw, 'scrolling the categories brings the last ones on screen'
+tap(_row);time.sleep(.9);shot('73-picker-scrolled')
+_names={l.split('|')[1] for l in open('app/src/main/assets/packs.txt',encoding='utf-8') if l.split('|')[0]=='مناظر' and l.split('|')[2]=='10'}
+assert any((n.get('text') or '').replace(' ✓','').replace(' ★','').replace(' ★★','') in _names for n in nodes()), 'a picture from the scrolled category is listed'
+print('PASS: picker categories')
+
+# A size with no pictures falls back instead of crashing.
+sh('am','force-stop',PKG)
+sh('am','start','-W','-n',PKG+'/.MainActivity','--ei','size','7');time.sleep(3);wait('board')
+assert any(n.get('text')=='5 × 5' for n in nodes()), 'a size with no pictures falls back to the closest one that has them'
+shot('74-unknown-size-fallback')
+print('PASS: unknown size')

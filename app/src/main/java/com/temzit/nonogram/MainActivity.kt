@@ -2,8 +2,10 @@ package com.temzit.nonogram
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
@@ -44,8 +46,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val prefs=getSharedPreferences("nonogram", MODE_PRIVATE)
         val checkpoint = intent.getBooleanExtra("checkpoint", false)
-        val initial = intent.getIntExtra("size", prefs.getInt("last_size",5)).coerceIn(5,15)
         val pics=Pictures.load(this)
+        // A size named by the intent or by an old preference may have no pictures at all.
+        val initial = Pictures.nearestSize(pics, intent.getIntExtra("size", prefs.getInt("last_size",5)).coerceIn(5,15))
         val cal=java.util.Calendar.getInstance()
         fun keyOf(c: java.util.Calendar)="%04d%02d%02d".format(c.get(java.util.Calendar.YEAR),c.get(java.util.Calendar.MONTH)+1,c.get(java.util.Calendar.DAY_OF_MONTH))
         val todayKey=keyOf(cal)
@@ -68,7 +71,6 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Rtl) {
                     Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true },color=MaterialTheme.colorScheme.background) {
                         var size by remember { mutableIntStateOf(initial) }
-                        var serial by remember { mutableIntStateOf(0) }
                         val savedPic = if(checkpoint) null else prefs.getString("picid_$size",null)?.let { id -> pics.firstOrNull { it.id==id && it.size==size } }
                         val startPic: Picture? = if(checkpoint) null else (savedPic ?: Pictures.pick(pics,size,{prefs.getBoolean("done_$it",false)},null))
                         var game by remember { mutableStateOf(Game(if(checkpoint) Generator.checkpoint() else Puzzle(size,size,startPic!!.cells,startPic.id.hashCode())).also { g -> if(savedPic!=null) prefs.getString("marks_$size",null)?.split(",")?.mapNotNull{it.toIntOrNull()}?.toIntArray()?.takeIf{it.size==size*size}?.let{g.restore(it,prefs.getInt("errors_$size",0))} }) }
@@ -123,13 +125,27 @@ class MainActivity : ComponentActivity() {
                         var collection by remember { mutableStateOf(false) }
                         var home by remember { mutableStateOf(!checkpoint && (intent.getBooleanExtra("home",false) || (!intent.hasExtra("size") && prefs.getBoolean("intro_seen",false)))) }
                         var newMenu by remember { mutableStateOf(false) }
-                        fun startNew(n: Int, lo: Int, hi: Int) { size=n; serial++; seconds=0; daily=false; val np=Pictures.pickRange(pics,n,lo,hi,{prefs.getBoolean("done_$it",false)},picId); picId=np.id; game=Game(Puzzle(n,n,np.cells,np.id.hashCode())); revision++; home=false; newMenu=false }
+                        fun startNew(n: Int, lo: Int, hi: Int) { size=n; seconds=0; daily=false; val np=Pictures.pickRange(pics,n,lo,hi,{prefs.getBoolean("done_$it",false)},picId); picId=np.id; game=Game(Puzzle(n,n,np.cells,np.id.hashCode())); revision++; home=false; newMenu=false }
                         val pic0 = pics.firstOrNull{it.id==picId}
-                        fun restart(n: Int=size) { size=n; serial++; seconds=0; daily=false; val np=Pictures.pick(pics,n,{prefs.getBoolean("done_$it",false)},picId); picId=np.id; game=Game(Puzzle(n,n,np.cells,np.id.hashCode())); revision++ }
+                        fun restart(n: Int=size) { size=n; seconds=0; daily=false; val np=Pictures.pick(pics,n,{prefs.getBoolean("done_$it",false)},picId); picId=np.id; game=Game(Puzzle(n,n,np.cells,np.id.hashCode())); revision++ }
                         // Replay the same puzzle: same cells, same seed, marks and errors cleared.
-                        fun replay() { val p=game.puzzle; serial++; seconds=0; game=Game(Puzzle(p.width,p.height,p.cells,p.seed)); revision++ }
+                        fun replay() { val p=game.puzzle; seconds=0; game=Game(Puzzle(p.width,p.height,p.cells,p.seed)); revision++ }
                         @Suppress("UNUSED_VARIABLE") val screenRevision = revision
-                        if(intro) Intro { prefs.edit().putBoolean("intro_seen",true).apply();intro=false;home=true } else if(settings) SettingsPage(isDark,sounds,keepOn,timer,autoCross,onBack={settings=false},onSounds={sounds=it;prefs.edit().putBoolean("sounds",it).apply()},onKeepOn={keepOn=it;prefs.edit().putBoolean("keep_on",it).apply()},onDark={dark=it;themeSet=true;prefs.edit().putBoolean("dark",it).apply()},onTimer={timer=it;prefs.edit().putBoolean("timer",it).apply()},onAuto={autoCross=it;prefs.edit().putBoolean("auto_cross",it).apply()},onSystemTheme={themeSet=false;prefs.edit().remove("dark").apply()},dailyLabel=if(prefs.getBoolean("daily_done_$todayKey",false)) "لغز اليوم ✓" else "لغز اليوم",onDaily={daily=true;seconds=0;serial++;val dl=pics.filter{it.size==size};val dp=dl[dailySeed%dl.size];picId=dp.id;game=Game(Puzzle(size,size,dp.cells,dp.id.hashCode()));settings=false},onPictures={settings=false;picker=true},onCollection={settings=false;collection=true},onStats={settings=false;showStats=true},onHintLine={if(game.hint(true))revision++;settings=false},onClear={if(game.clear())revision++;settings=false}) else if(home) HomeScreen(isDark,canContinue=!game.won&&!game.lost,levelName=when(pics.firstOrNull{it.id==picId}?.level){1->"سهل";2->"متوسط";3->"صعب";4->"خبير";else->"${size} × ${size}"},onContinue={home=false},onNew={newMenu=true}) else Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), horizontalAlignment=Alignment.CenterHorizontally) {
+                        // System back always walks back inside the app and never closes it: dialogs first,
+                        // then settings, then the board returns to the start screen.
+                        BackHandler(enabled=true) {
+                            when {
+                                picker -> picker=false
+                                collection -> collection=false
+                                showStats -> showStats=false
+                                newMenu -> newMenu=false
+                                settings -> settings=false
+                                intro -> { intro=false; home=true }
+                                !home -> home=true
+                                else -> Unit
+                            }
+                        }
+                        if(intro) Intro { prefs.edit().putBoolean("intro_seen",true).apply();intro=false;home=true } else if(settings) SettingsPage(isDark,sounds,keepOn,timer,autoCross,onBack={settings=false},onSounds={sounds=it;prefs.edit().putBoolean("sounds",it).apply()},onKeepOn={keepOn=it;prefs.edit().putBoolean("keep_on",it).apply()},onDark={dark=it;themeSet=true;prefs.edit().putBoolean("dark",it).apply()},onTimer={timer=it;prefs.edit().putBoolean("timer",it).apply()},onAuto={autoCross=it;prefs.edit().putBoolean("auto_cross",it).apply()},onSystemTheme={themeSet=false;prefs.edit().remove("dark").apply()},dailyLabel=if(prefs.getBoolean("daily_done_$todayKey",false)) "لغز اليوم ✓" else "لغز اليوم",onDaily={daily=true;seconds=0;val dl=pics.filter{it.size==size};val dp=dl[dailySeed%dl.size];picId=dp.id;game=Game(Puzzle(size,size,dp.cells,dp.id.hashCode()));settings=false},onPictures={settings=false;picker=true},onCollection={settings=false;collection=true},onStats={settings=false;showStats=true},onHintLine={if(game.hint(true))revision++;settings=false},onClear={if(game.clear())revision++;settings=false}) else if(home) HomeScreen(isDark,canContinue=!game.won&&!game.lost,levelName=when(pics.firstOrNull{it.id==picId}?.level){1->"سهل";2->"متوسط";3->"صعب";4->"خبير";else->"${size} × ${size}"},onContinue={home=false},onNew={newMenu=true}) else Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), horizontalAlignment=Alignment.CenterHorizontally) {
                             val blue=Color(0xFF2F80ED)
                             val title=when(pic0?.level){1->"سهل";2->"متوسط";3->"صعب";4->"خبير";else->"${size} × ${size}"}
                             Row(Modifier.fillMaxWidth().padding(horizontal=16.dp).padding(top=6.dp,bottom=2.dp),verticalAlignment=Alignment.CenterVertically) {
@@ -169,11 +185,11 @@ class MainActivity : ComponentActivity() {
                             val cats=pics.map{it.category}.distinct()
                             var cat by remember { mutableStateOf(cats.first()) }
                             AlertDialog(onDismissRequest={picker=false},title={Text("الصور · $size × $size")},text={Column {
-                                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) { for(c in cats) FilterChip(selected=cat==c,onClick={cat=c},label={Text(c)}) }
+                                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)) { for(c in cats) FilterChip(selected=cat==c,onClick={cat=c},label={Text(c)}) }
                                 val list=pics.filter{it.category==cat && it.size==size}
                                 androidx.compose.foundation.lazy.LazyColumn(Modifier.height(280.dp)) {
                                     items(list.size) { i -> val pic=list[i]
-                                        TextButton(onClick={picker=false;daily=false;picId=pic.id;seconds=0;serial++;game=Game(Puzzle(size,size,pic.cells,pic.id.hashCode()));revision++},modifier=Modifier.fillMaxWidth().testTag("pic_$i")) { Text(pic.name+(if(pic.level>=4) " ★★" else if(pic.level==3) " ★" else "")+(if(prefs.getBoolean("done_${pic.id}",false)) " ✓" else ""),Modifier.fillMaxWidth()) }
+                                        TextButton(onClick={picker=false;daily=false;picId=pic.id;seconds=0;game=Game(Puzzle(size,size,pic.cells,pic.id.hashCode()));revision++},modifier=Modifier.fillMaxWidth().testTag("pic_$i")) { Text(pic.name+(if(pic.level>=4) " ★★" else if(pic.level==3) " ★" else "")+(if(prefs.getBoolean("done_${pic.id}",false)) " ✓" else ""),Modifier.fillMaxWidth()) }
                                     }
                                 }
                             }},confirmButton={TextButton(onClick={picker=false}){Text("تم")}})
@@ -370,9 +386,30 @@ fun Board(game: Game, revision: Int, fill: Boolean, dark: Boolean, modifier: Mod
                 .pointerInput(game,moving,zoom,offset) {
                     if(!moving) {
                         var last=-1;var hinted=false
-                        detectDragGestures(onDragStart={point->last=-1;hinted=game.hintArmed;hit(point)?.let{last=it;if(game.mark(it,currentFill))changed()}},onDrag={change,_->
-                            change.consume();if(!hinted) hit(change.position)?.let{if(it!=last){last=it;if(game.mark(it,currentFill))changed()}}
-                        })
+                        var start=Offset.Zero;var axis=0;var from=-1
+                        // One drag draws one straight line: the first movement fixes the direction and a finger
+                        // that wanders off it never marks cells in the neighbouring row or column.
+                        fun along(pos:Offset):Int? {
+                            if(from<0 || axis==0) return hit(pos)
+                            return if(axis==1) {
+                                val y=from/p.width
+                                y*p.width+((pos.x-ox-offset.x)/cell).toInt().coerceIn(0,p.width-1)
+                            } else {
+                                val x=from%p.width
+                                ((pos.y-oy-offset.y)/cell).toInt().coerceIn(0,p.height-1)*p.width+x
+                            }
+                        }
+                        detectDragGestures(
+                            onDragStart={point->last=-1;hinted=game.hintArmed;start=point;axis=0;from=hit(point)?:-1
+                                if(from>=0){last=from;if(game.mark(from,currentFill))changed()}},
+                            onDrag={change,_->
+                                change.consume()
+                                if(!hinted) {
+                                    val d=change.position-start
+                                    if(axis==0){val t=cell*0.4f;if(kotlin.math.abs(d.x)>t||kotlin.math.abs(d.y)>t)axis=if(kotlin.math.abs(d.x)>=kotlin.math.abs(d.y))1 else 2}
+                                    along(change.position)?.let{if(it!=last){last=it;if(game.mark(it,currentFill))changed()}}
+                                }
+                            })
                     }
                 }) {
                 @Suppress("UNUSED_VARIABLE") val observe=revision

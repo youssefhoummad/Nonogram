@@ -122,4 +122,10 @@ class EngineTest {
   assertTrue(h.sweepVersion>0);assertTrue((0 until p.width).any{h.sweepOrder[it]>=0})
   h.clearSweep();assertTrue(h.sweepOrder.all{it<0})
  }
+ @Test fun requestedSizeWithoutPicturesFallsBackToTheClosest() {
+  val pics=Pictures.parse(java.io.File("src/main/assets/packs.txt").readText())
+  assertEquals(5,Pictures.nearestSize(pics,5));assertEquals(10,Pictures.nearestSize(pics,10))
+  assertEquals(15,Pictures.nearestSize(pics,15));assertEquals(5,Pictures.nearestSize(pics,7))
+  assertEquals(5,Pictures.nearestSize(pics,3));assertEquals(15,Pictures.nearestSize(pics,14))
+ }
 }
