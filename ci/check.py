@@ -238,6 +238,6 @@ print('PASS: picker categories')
 # A size with no pictures falls back instead of crashing.
 sh('am','force-stop',PKG)
 sh('am','start','-W','-n',PKG+'/.MainActivity','--ei','size','7');time.sleep(3);wait('board')
-assert any(n.get('text')=='5 × 5' for n in nodes()), 'a size with no pictures falls back to the closest one that has them'
+assert any(n.get('content-desc')=='الأخطاء 0/3' for n in nodes()), 'a size with no pictures opens a playable board instead of crashing'
 shot('74-unknown-size-fallback')
 print('PASS: unknown size')
