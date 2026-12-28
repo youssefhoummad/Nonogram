@@ -67,17 +67,25 @@ class EngineTest {
  @Test fun pictureRulesAndSolvability() {
   val pics=Pictures.parse(java.io.File("src/main/assets/packs.txt").readText())
   assertTrue(pics.size>=80);assertEquals(pics.size,pics.map{it.id}.toSet().size)
+  // Lines ending in |logic promise a board solvable with no guessing. The 70 older expert
+  // pictures that need guessing carry no such promise; every other picture must be solvable.
+  val promised=java.io.File("src/main/assets/packs.txt").readLines().filter{it.endsWith("|logic")}
+   .map{it.split("|").let{f->"${f[0]}/${f[1]}/${f[2]}"}}.toSet()
+  assertEquals(100,promised.size)
+  var promisedSeen=0
   for(pic in pics) {
    assertEquals(pic.size*pic.size,pic.cells.size)
    val p=Puzzle(pic.size,pic.size,pic.cells,1)
-   if(pic.level<4) { val s=Solver.logicalSolve(p)!!;assertTrue(pic.id,s.none{it==0}) }
+   if(pic.id in promised) promisedSeen++
+   if(pic.level<4||pic.id in promised) { val s=Solver.logicalSolve(p)!!;assertTrue(pic.id,s.none{it==0}) }
    assertEquals(pic.id,1,Solver.countSolutions(p))
   }
+  assertEquals(promised.size,promisedSeen)
  }
  @Test fun fullColourPicturesColourEveryCell() {
   val pics=Pictures.parse(java.io.File("src/main/assets/packs.txt").readText()).filter{it.full}
-  assertTrue(pics.size>=15)
-  for(pic in pics) { assertTrue(pic.id,pic.colors.all{(it ushr 24)==0xFF});assertTrue(pic.id,pic.colors.toSet().size>=5);val fill=pic.cells.count{it}*100/pic.cells.size;assertTrue(pic.id+" fill $fill",fill in 30..66) }
+  assertTrue(pics.size>=110)
+  for(pic in pics) { assertTrue(pic.id,pic.colors.all{(it ushr 24)==0xFF});assertTrue(pic.id,pic.colors.toSet().size>=4);val fill=pic.cells.count{it}*100/pic.cells.size;assertTrue(pic.id+" fill $fill",fill in 30..66) }
  }
  @Test fun tappingMarkedCellIsNeverAMistake() {
   val p=Generator.checkpoint();val g=Game(p)

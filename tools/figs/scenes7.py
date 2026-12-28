@@ -141,6 +141,7 @@ def fountain():
     A.put(g, 3, 11, '9')
     A.put(g, 11, 11, '9')
     A.put(g, 7, 0, '9')
+    A.rect(g, 4, 11, 10, 11, 'd')
     A.put(g, 0, 12, 'j')
     A.put(g, 14, 12, 'j')
     return g
@@ -193,16 +194,17 @@ def station():
 def postoffice():
     g = A.blank()
     A.rect(g, 0, 13, 14, 14, 'j')
-    A.rect(g, 2, 3, 12, 11, 'k')
+    A.rect(g, 2, 4, 12, 10, 'k')
     A.rect(g, 2, 3, 12, 4, '8')
     A.rect(g, 3, 0, 11, 1, '7')
     A.put(g, 7, 0, '3')
     A.put(g, 7, 2, '8')
     A.put(g, 5, 2, '7')
-    A.rect(g, 5, 6, 9, 7, '9')
-    A.rect(g, 6, 9, 8, 11, '2')
-    A.put(g, 4, 9, '6')
-    A.put(g, 10, 9, '6')
+    A.rect(g, 5, 6, 9, 6, '9')
+    A.rect(g, 6, 8, 8, 10, '2')
+    A.put(g, 4, 8, '6')
+    A.put(g, 10, 8, '6')
+    A.rect(g, 4, 11, 10, 11, 'd')
     A.put(g, 0, 12, 'j')
     A.put(g, 14, 12, 'j')
     return g
@@ -215,7 +217,7 @@ FIGS = [
     ('صحراء', 'مناظر', 4, True, desert),
     ('غابة', 'مناظر', 4, True, forest),
     ('حقل', 'مناظر', 4, True, field),
-    ('نافورة', 'مناظر', 4, True, fountain),
+    ('نافورة كبيرة', 'مناظر', 4, True, fountain),
     ('برج تلفزيون', 'مناظر', 4, True, tvtower),
     ('محطة', 'مناظر', 4, True, station),
     ('مكتب بريد', 'مناظر', 4, True, postoffice),

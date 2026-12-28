@@ -150,7 +150,7 @@ FIGS = [
     ('جمل', 'حيوان', 3, False, camel),
     ('سلحفاة', 'حيوان', 3, False, turtle),
     ('حمار', 'حيوان', 3, False, donkey),
-    ('قرد', 'حيوان', 3, False, monkey),
+    ('قرد صغير', 'حيوان', 3, False, monkey),
     ('ديك', 'حيوان', 3, False, rooster),
     ('سمكة', 'حيوان', 3, False, fish),
 ]

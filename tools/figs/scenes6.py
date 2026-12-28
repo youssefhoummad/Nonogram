@@ -118,14 +118,17 @@ def shop():
     A.rect(g, 2, 0, 12, 1, '6')
     A.rect(g, 4, 0, 5, 1, 'c')
     A.rect(g, 8, 0, 9, 1, 'c')
-    A.rect(g, 2, 2, 12, 11, 'c')
+    A.rect(g, 2, 2, 12, 2, 'c')
+    A.rect(g, 2, 3, 2, 10, 'c')
+    A.rect(g, 12, 3, 12, 10, 'c')
     A.rect(g, 3, 3, 6, 6, '9')
     A.rect(g, 8, 3, 11, 6, '9')
-    A.rect(g, 6, 7, 8, 11, '2')
-    A.put(g, 4, 8, '7')
-    A.put(g, 10, 8, '6')
-    A.rect(g, 3, 12, 11, 12, 'd')
-    A.rect(g, 0, 10, 1, 12, 'j')
+    A.rect(g, 6, 7, 8, 10, '2')
+    A.put(g, 4, 11, '7')
+    A.put(g, 10, 11, '6')
+    A.put(g, 3, 12, 'd')
+    A.put(g, 11, 12, 'd')
+    A.put(g, 0, 10, 'j')
     return g
 
 
@@ -150,8 +153,8 @@ def farm():
 
 FIGS = [
     ('طاحونة', 'مناظر', 4, True, windmill),
-    ('مسجد', 'مناظر', 4, True, mosque2),
-    ('سوق', 'مناظر', 4, True, market2),
+    ('مسجد بقبة', 'مناظر', 4, True, mosque2),
+    ('سوق شعبي', 'مناظر', 4, True, market2),
     ('بيت الشجرة', 'مناظر', 4, True, treehouse),
     ('ميناء', 'مناظر', 4, True, harbor),
     ('مطار', 'مناظر', 4, True, airport),

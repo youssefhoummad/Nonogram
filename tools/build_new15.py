@@ -5,7 +5,8 @@ sys.path.insert(0, '/workspace/nonogram/tools')
 import art15 as A
 
 MODULES = ['figs.animals', 'figs.animals2', 'figs.animals3', 'figs.mixed1',
-           'figs.things1', 'figs.things2', 'figs.people2', 'figs.scenes2']
+           'figs.things1', 'figs.things2', 'figs.people2', 'figs.scenes2',
+           'figs.scenes3', 'figs.scenes4', 'figs.scenes5', 'figs.scenes6', 'figs.scenes7']
 
 
 def evaluate(fn, full):
@@ -43,7 +44,7 @@ def main():
                 out.append(dict(name=name, module=m, level=level, ok=False, why=err))
                 continue
             g, cells, flips, pct, problems = res
-            out.append(dict(name=name, module=m, level=level, ok=not problems, flips=flips,
+            out.append(dict(name=name, cat=cat, module=m, level=level, ok=not problems, flips=flips,
                             pct=pct, why=', '.join(problems) or 'ok', grid=A.rows(g)))
     ok = [o for o in out if o['ok']]
     print(json.dumps(dict(total=len(out), ok=len(ok),
