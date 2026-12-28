@@ -201,7 +201,7 @@ def repair(cells, rounds=16):
     return cells, bool(und is not None and not und)
 
 
-def to_parts(g):
+def to_parts(g, bg='#FFFFFF'):
     cells, colors, digits, pal = [], [], [], []
     for y in range(N):
         for x in range(N):
@@ -209,7 +209,7 @@ def to_parts(g):
             filled = ch != '.'
             cells.append(filled)
             if not filled:
-                colors.append('#FFFFFF')
+                colors.append(bg)
                 digits.append('0')
                 continue
             hexv = PAL[ch][0]
@@ -220,8 +220,8 @@ def to_parts(g):
     return cells, colors, ''.join(digits), pal
 
 
-def pack_line(name, category, level, g, full=False):
-    cells, colors, digits, pal = to_parts(g)
+def pack_line(name, category, level, g, full=False, bg='#FFFFFF'):
+    cells, colors, digits, pal = to_parts(g, bg)
     bits = ''.join('1' if c else '0' for c in cells)
     return f"{category}|{name}|{N}|{bits}|{','.join(pal)}|{digits}|{level}|{1 if full else 0}", cells
 
