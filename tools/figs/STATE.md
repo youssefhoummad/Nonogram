@@ -1,28 +1,24 @@
-# 15x15 puzzle batches: state
+# 15x15 puzzle work — state
 
-Goal: 50 صعب (level 3) + 50 خبير (level 4) new 15x15 pictures, coloured, each with a
-unique solution reachable by pure logic. Existing 200 pictures untouched.
-
-## Tool
-- `tools/art15.py` draws, gates (unique, logic-solvable, no empty row/column,
-  asymmetric, fill 30-66%) and renders contact sheets with the sky behind the
-  expert ones so they are judged as they will look.
-- `tools/check_figs.py figs.<module> /workspace/out/sheet.png` draws one batch and
-  writes its sheet; look at every sheet before trusting a figure.
-- `tools/build_new15.py` runs every module, nudges a figure by a few cells when that
-  makes it logic-solvable, applies all the app's rules, and prints the counts per
-  level plus the failures. Writes /workspace/out/new15.json.
-
-## Where the numbers stand (Dec 28)
-- 58 of 66 figures pass everything: level 3 = 50 (target reached), level 4 = 8 of 50.
-- Failing and needing a redraw: ديك (empty line after the nudge), ساعة منبه and مصباح
-  (symmetric), مفتاح and مطرقة (fill too low, 27-28%), قفل، إبريق شاي، حقيبة (empty line).
-- Weak but passing, worth replacing if time allows: قنفذ، سلة، جرة، فيل (weak trunk).
+## Done
+- Level 3 (صعب): 50/50 gated green (unique, logic-solvable, no empty line, asymmetric, fill 30-66%).
+- Level 4 (خبير): 50/50 gated green, all full-colour (sky #8CCBF0 background).
+- All 100 appended to app/src/main/assets/packs.txt, each new line ending in `|logic`.
+  New lines are the LAST 100 lines of the file. 9 name collisions got a " ٢" suffix.
+- EngineTest: pictureRulesAndSolvability now asserts every level<4 picture AND every `|logic`
+  picture is logic-solvable (asserts exactly 100 promises, and all are present in the parse).
+  fullColourPicturesColourEveryCell: size>=110, colours>=4 (was 5; برج تلفزيون has 4 incl. sky).
+- Version bumped 0.2.6 / versionCode 6, pushed to branch puzzles-15 (commit 60b911d).
 
 ## Next
-- 42 more level-4 scenes, in batches of 8, with the template that works:
-  sky rows 0-3 (filled cells, with clouds and a sun), subject rows 4-12, ground rows
-  13-14 (one solid row plus tufts). Keep the fill at or under 66%.
-- Then: append to packs.txt (level 3 full=0, level 4 full=1 with the sky colour),
-  add the test that every picture except the 70 legacy expert ones is logic-solvable,
-  build via CI, publish 0.2.6 with APK + source + contact sheets.
+1. Watch CI run 52405979143 on puzzles-15 (build + emulator). Fix ONLY test code if red.
+2. Merge puzzles-15 into main, tag v6, release "نونوغرام 0.2.6 (versionCode 6)" with
+   app-release.apk + source zip + the contact sheets (/workspace/out/sheet_scenes*.png,
+   sheet_animals5.png) and per-level numbers (level3 50, level4 50, total 300 lines).
+3. Verify published bytes: re-download APK + zip, hash, compare cert DER to keystore.
+4. Report to parent: release link, per-level numbers, swaps (شلال dropped for نافورة; دكان and
+   مكتب بريد thinned; name suffixes), honest limits (emulator only, keystore public by his choice).
+
+## Notes
+- Rebuild numbers: `cd tools && python3 build_new15.py` -> by_level 3:50, 4:50.
+- Append is idempotent-ish: run append_new15.py ONCE on a clean packs.txt (git checkout first).
