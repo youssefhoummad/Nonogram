@@ -10,14 +10,18 @@
   fullColourPicturesColourEveryCell: size>=110, colours>=4 (was 5; برج تلفزيون has 4 incl. sky).
 - Version bumped 0.2.6 / versionCode 6, pushed to branch puzzles-15 (commit 60b911d).
 
-## Next
-1. Watch CI run 52405979143 on puzzles-15 (build + emulator). Fix ONLY test code if red.
-2. Merge puzzles-15 into main, tag v6, release "نونوغرام 0.2.6 (versionCode 6)" with
-   app-release.apk + source zip + the contact sheets (/workspace/out/sheet_scenes*.png,
-   sheet_animals5.png) and per-level numbers (level3 50, level4 50, total 300 lines).
-3. Verify published bytes: re-download APK + zip, hash, compare cert DER to keystore.
-4. Report to parent: release link, per-level numbers, swaps (شلال dropped for نافورة; دكان and
-   مكتب بريد thinned; name suffixes), honest limits (emulator only, keystore public by his choice).
+## Released (round 1 done)
+- CI run 52405979143: build success, screenshots (emulator) success.
+- Merged to main (062273e), tag v6, release https://github.com/youssefhoummad/Nonogram/releases/tag/v6
+  assets: nonogram-0.2.6.apk (sha256 e9dcd39c19dfc9ae28656c2648abf631026612c154e7303197ee9328406d8f4b),
+  nonogram-0.2.6-source.zip (sha256 d7ee481e9cd300cf263d68062d86b8f32cca1a8e6c47ffcc4ccc64eb60552eec),
+  sheet_animals5.png, sheet_scenes6.png, sheet_scenes7.png. APK re-downloaded and hashed: same bytes.
+- Parent reported.
+
+## Next (later round he asked for)
+- سهل and متوسط: 50 puzzles each, same rules (coloured, logic-solvable, unique, no empty line,
+  asymmetric, fill 30-66%). Same pipeline: tools/figs/*.py + build_new15.py + append_new15.py
+  (add the new modules to MODULES, mark new lines with |logic, bump the promised count in EngineTest).
 
 ## Notes
 - Rebuild numbers: `cd tools && python3 build_new15.py` -> by_level 3:50, 4:50.
