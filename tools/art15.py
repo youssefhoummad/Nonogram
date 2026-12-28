@@ -235,13 +235,18 @@ def sheet(items, path, cols=5, cell=84, pad=14):
     d = ImageDraw.Draw(im)
     f = ImageFont.truetype(FONT, 13)
     s = cell / N
-    for k, (name, g, ok) in enumerate(items):
+    for k, item in enumerate(items):
+        name, g, ok = item[0], item[1], item[2]
+        full = item[3] if len(item) > 3 else False
         ox = pad + (k % cols) * (cell + pad)
         oy = pad + (k // cols) * (cell + 34)
         for y in range(N):
             for x in range(N):
                 ch = g[y][x]
-                col = (255, 255, 255) if ch == '.' else tuple(int(PAL[ch][0][i:i + 2], 16) for i in (1, 3, 5))
+                if ch == '.':
+                    col = (140, 203, 240) if full else (255, 255, 255)
+                else:
+                    col = tuple(int(PAL[ch][0][i:i + 2], 16) for i in (1, 3, 5))
                 d.rectangle([ox + x * s, oy + y * s, ox + (x + 1) * s - 1, oy + (y + 1) * s - 1], fill=col)
         d.rectangle([ox, oy, ox + cell, oy + cell],
                     outline=(210, 214, 220) if ok else (220, 40, 40), width=2 if not ok else 1)
@@ -253,7 +258,9 @@ def sheet(items, path, cols=5, cell=84, pad=14):
 
 
 def tri(g, x0, y0, x1, y1, ch, apex='top'):
-    """Filled triangle: base on one side of the box, apex on the opposite side."""
+    """Filled triangle between two rows; y0 and y1 may be given in either order."""
+    if y1 < y0:
+        y0, y1 = y1, y0
     w = x1 - x0
     for y in range(y0, y1 + 1):
         t = (y - y0) / max(1, (y1 - y0))
