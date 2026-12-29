@@ -72,7 +72,9 @@ class MainActivity : ComponentActivity() {
                     Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true },color=MaterialTheme.colorScheme.background) {
                         var size by remember { mutableIntStateOf(initial) }
                         val savedPic = if(checkpoint) null else prefs.getString("picid_$size",null)?.let { id -> pics.firstOrNull { it.id==id && it.size==size } }
-                        val startPic: Picture? = if(checkpoint) null else (savedPic ?: Pictures.pick(pics,size,{prefs.getBoolean("done_$it",false)},null))
+                        // Harness only: an intent may name the picture, so a UI gate can open a known one.
+                        val askedPic = intent.getStringExtra("pic")?.let { id -> pics.firstOrNull { it.id==id && it.size==size } }
+                        val startPic: Picture? = if(checkpoint) null else (askedPic ?: savedPic ?: Pictures.pick(pics,size,{prefs.getBoolean("done_$it",false)},null))
                         var game by remember { mutableStateOf(Game(if(checkpoint) Generator.checkpoint() else Puzzle(size,size,startPic!!.cells,startPic.id.hashCode())).also { g -> if(savedPic!=null) prefs.getString("marks_$size",null)?.split(",")?.mapNotNull{it.toIntOrNull()}?.toIntArray()?.takeIf{it.size==size*size}?.let{g.restore(it,prefs.getInt("errors_$size",0))} }) }
                         var revision by remember { mutableIntStateOf(0) }
                         var settings by remember { mutableStateOf(false) }
@@ -177,6 +179,7 @@ class MainActivity : ComponentActivity() {
                                         Text("💡",fontSize=26.sp,modifier=Modifier.alpha(if(hintsLeft>0) 1f else .35f))
                                     }
                                     Box(Modifier.align(Alignment.TopEnd).size(24.dp).clip(RoundedCornerShape(12.dp)).background(blue),contentAlignment=Alignment.Center) { Text("${minOf(hintsLeft,9)}",color=Color.White,fontSize=13.sp,fontWeight=FontWeight.Bold) }
+                                    if(pic0?.isNew==true) Box(Modifier.align(Alignment.CenterStart).offset(x=(-18).dp).clip(RoundedCornerShape(6.dp)).background(blue).padding(horizontal=5.dp,vertical=1.dp).testTag("badge_new")) { Text("جديد",color=Color.White,fontSize=9.sp,fontWeight=FontWeight.Bold) }
                                 }
                             } }
                         }
@@ -189,7 +192,7 @@ class MainActivity : ComponentActivity() {
                                 val list=pics.filter{it.category==cat && it.size==size}
                                 androidx.compose.foundation.lazy.LazyColumn(Modifier.height(280.dp)) {
                                     items(list.size) { i -> val pic=list[i]
-                                        TextButton(onClick={picker=false;daily=false;picId=pic.id;seconds=0;game=Game(Puzzle(size,size,pic.cells,pic.id.hashCode()));revision++},modifier=Modifier.fillMaxWidth().testTag("pic_$i")) { Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) { Text(pic.name+(if(pic.level>=4) " ★★" else if(pic.level==3) " ★" else "")+(if(prefs.getBoolean("done_${pic.id}",false)) " ✓" else ""),Modifier.weight(1f));if(pic.isNew) Text("جديد",fontSize=10.sp,color=blue,fontWeight=FontWeight.Bold,modifier=Modifier.clip(RoundedCornerShape(6.dp)).background(blue.copy(alpha=.14f)).padding(horizontal=6.dp,vertical=1.dp).testTag("badge_new")) } }
+                                        TextButton(onClick={picker=false;daily=false;picId=pic.id;seconds=0;game=Game(Puzzle(size,size,pic.cells,pic.id.hashCode()));revision++},modifier=Modifier.fillMaxWidth().testTag("pic_$i")) { Text(pic.name+(if(pic.level>=4) " ★★" else if(pic.level==3) " ★" else "")+(if(prefs.getBoolean("done_${pic.id}",false)) " ✓" else ""),Modifier.fillMaxWidth()) }
                                     }
                                 }
                             }},confirmButton={TextButton(onClick={picker=false}){Text("تم")}})

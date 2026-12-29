@@ -137,19 +137,20 @@ tap([n for n in nodes() if (n.get('text') or '').replace(' ✓','') in _names][0
 assert any(n.get('content-desc')=='الأخطاء 0/3' for n in nodes()), 'picture starts fresh'
 print('PASS: picture picker')
 
-# Stage8: the «جديد» badge on the 0.2.6 puzzles, and only on them.
-def texts(): return [(n.get('text') or '') for n in nodes()]
-launch(size=15)
-tap(wait('settings'));tap(wait_text('الصور'));time.sleep(1)
-tap(wait_text('مناظر'));time.sleep(.8)
-shot('50-new-badge-15')
-assert any('جديد' in t for t in texts()), 'no «جديد» badge in the 15x15 picker'
-tap(wait_text('تم'));time.sleep(.6)
-launch(size=10)
-tap(wait('settings'));tap(wait_text('الصور'));time.sleep(1)
-shot('51-no-badge-10')
-assert not any('جديد' in t for t in texts()), 'an old puzzle carries the new badge'
-tap(wait_text('تم'));time.sleep(.6)
+# Stage8: the «جديد» badge beside the help button, on the 0.2.6 puzzles only.
+_lines=[l.strip() for l in open('app/src/main/assets/packs.txt',encoding='utf-8') if l.strip()]
+_new15=[l.split('|') for l in _lines if l.endswith('|logic') and l.split('|')[2]=='15']
+_old15=[l.split('|') for l in _lines[:200] if l.split('|')[2]=='15' and l.split('|')[6]=='4']
+def open_pic(f):
+    sh('am','force-stop',PKG)
+    sh('am','start','-W','-n',PKG+'/.MainActivity','--ei','size','15','--es','pic','/'.join(f[:3]))
+    time.sleep(3);wait('board')
+open_pic(_new15[0])
+assert find('badge_new'), 'a 0.2.6 puzzle shows no «جديد» badge'
+shot('50-new-badge')
+open_pic(_old15[0])
+assert not find('badge_new'), 'an old puzzle shows the «جديد» badge'
+shot('51-no-badge-old')
 print('PASS: new badge')
 
 # Bugfix: tapping an already-marked cell is never a mistake.
