@@ -71,7 +71,15 @@ picture becomes PROBE1/PROBE2 while staying unique and keeping its shape. Resuma
 82.7, max 95.1). Added cells are recoloured to sky #8CCBF0 so they read as dust/stars, not confetti:
 tools/figs/specks_ready.json, sheet /workspace/out/sheet_specks_sky.png.
 
-Remaining for 0.2.8:
+DONE — 0.2.8 released: https://github.com/youssefhoummad/Nonogram/releases/tag/v8 (tag v8, commit 04ce9be).
+- 50/50 صعب replaced: 45 PROBE1 + 5 PROBE2, none LINE, all unique, line_pct median 93.3.
+- CI run 52449153230 green: build (unit tests + difficulty gate + APKs) and screenshots.
+- apk sha256 52482135eaef691337e4dfa541432235c2e95c475dbfd30e38405603456c956b,
+  source sha256 fdc51bc647282001a66d45c4837de7ede92b844aa899b0bf354be6b03b918bc9.
+- أرنب: its three full-width ground rows were replaced by a broken ground line before it hardened.
+- Tools: specks.py (the winning method), swap_packs.py, grade.py --check (now a CI step).
+
+Remaining for 0.2.8 (historical):
 1. Finish the other 14 (rerun `python3 tools/specks.py 95` a few times, it resumes).
 2. Write the 50 grids into packs.txt in place of the current level-3 lines, keeping name/category and
    the |logic marker, and record the measured band (e.g. |logic|p1) so CI can check it.
