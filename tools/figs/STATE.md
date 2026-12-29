@@ -71,7 +71,15 @@ picture becomes PROBE1/PROBE2 while staying unique and keeping its shape. Resuma
 82.7, max 95.1). Added cells are recoloured to sky #8CCBF0 so they read as dust/stars, not confetti:
 tools/figs/specks_ready.json, sheet /workspace/out/sheet_specks_sky.png.
 
-## 0.2.9 — rebuild صعب against the legacy tier (in progress)
+## 0.2.10 — readability pass (shipping)
+Method that keeps the picture readable AND hard: thin only the INTERIOR, keep the outline whole
+(tools/outline_run.py). 42 of 50 figures redrawn this way, 8 kept from 0.2.9 (no in-band candidate with
+the outline intact). Selected set tools/figs/final_sab3c.json.
+Numbers from packs.txt: median stall 74.2% (legacy 75.1%), min 30.2, max 89.8, 36 PROBE1 / 14 PROBE2,
+none LINE. Sheet /workspace/out/sheet_0210.png, chart /workspace/out/chart_difficulty_0210.png.
+Still imperfect (blob-ish): a few grey objects (the grey/steel ones), one green shape, one "U" shape.
+
+## 0.2.9 — rebuild صعب against the legacy tier
 His verdict on 0.2.8: still easy, «تعلم من الألغاز القديمة». My error: a HIGHER line_pct means EASIER,
 so my 93% median was worse than the legacy tier (overall median 75.1, PROBE1 subset 82.7).
 Legacy profile, measured over the 70: 44 PROBE1, 20 PROBE2, 6 DEEP, line_pct min ~9, median 75.1, max ~95.
