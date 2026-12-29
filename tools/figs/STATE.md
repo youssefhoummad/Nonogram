@@ -81,7 +81,13 @@ legacy properties (separate small parts, gaps inside the shape, nothing filled e
 per line) and it drops line_pct hard. Candidates kept only if rules pass, solution unique, line_pct <= 92.
 Results in /workspace/out/thin/<name>.json (many candidates per picture).
 
-State: 41 of 50 pictures have valid candidates; the selected set (tools/figs/thin_picked.json) has
+State: all 50 have candidates inside the target band (cov >= 0.60, line_pct 18-90, PROBE1/2). Selected set
+tools/figs/thin_picked.json: median line_pct 71.6 (legacy 75.1), min 19.6, max 89.8, 38 PROBE1 / 12 PROBE2.
+Sheet /workspace/out/sheet_thin4.png.
+Open: readability. Some thinned versions are blobs (grey and green ones). Main's rule: unreadable = failure,
+redraw rather than thin. Next run: readability pass over the 50 (drop/redraw the blobs), then the swap.
+
+OLD (41 of 50) state: the selected set (tools/figs/thin_picked.json) has
 median line_pct 60.0 vs legacy 75.1, 27 PROBE1 / 9 PROBE2 / 5 DEEP. Contact sheet
 /workspace/out/sheet_thin.png.
 Stuck (no candidate after ~20 s each): بطريق، بومة، جمل، حذاء، رجل، سلة، طبيب، كرسي، مقص — these need a
