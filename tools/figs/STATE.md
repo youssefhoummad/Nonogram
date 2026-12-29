@@ -71,7 +71,23 @@ picture becomes PROBE1/PROBE2 while staying unique and keeping its shape. Resuma
 82.7, max 95.1). Added cells are recoloured to sky #8CCBF0 so they read as dust/stars, not confetti:
 tools/figs/specks_ready.json, sheet /workspace/out/sheet_specks_sky.png.
 
-DONE — 0.2.8 released: https://github.com/youssefhoummad/Nonogram/releases/tag/v8 (tag v8, commit 04ce9be).
+## 0.2.9 — rebuild صعب against the legacy tier (in progress)
+His verdict on 0.2.8: still easy, «تعلم من الألغاز القديمة». My error: a HIGHER line_pct means EASIER,
+so my 93% median was worse than the legacy tier (overall median 75.1, PROBE1 subset 82.7).
+Legacy profile, measured over the 70: 44 PROBE1, 20 PROBE2, 6 DEEP, line_pct min ~9, median 75.1, max ~95.
+
+Method that works (tools/thin.py): randomly thin the solid drawing (p 0.5-0.9). That reproduces the
+legacy properties (separate small parts, gaps inside the shape, nothing filled end to end, ~3.5 runs
+per line) and it drops line_pct hard. Candidates kept only if rules pass, solution unique, line_pct <= 92.
+Results in /workspace/out/thin/<name>.json (many candidates per picture).
+
+State: 41 of 50 pictures have valid candidates; the selected set (tools/figs/thin_picked.json) has
+median line_pct 60.0 vs legacy 75.1, 27 PROBE1 / 9 PROBE2 / 5 DEEP. Contact sheet
+/workspace/out/sheet_thin.png.
+Stuck (no candidate after ~20 s each): بطريق، بومة، جمل، حذاء، رجل، سلة، طبيب، كرسي، مقص — these need a
+redrawn figure in the sparse style, which is what the next run does.
+
+## 0.2.8 (shipped, superseded) — https://github.com/youssefhoummad/Nonogram/releases/tag/v8 (tag v8, commit 04ce9be).
 - 50/50 صعب replaced: 45 PROBE1 + 5 PROBE2, none LINE, all unique, line_pct median 93.3.
 - CI run 52449153230 green: build (unit tests + difficulty gate + APKs) and screenshots.
 - apk sha256 52482135eaef691337e4dfa541432235c2e95c475dbfd30e38405603456c956b,
