@@ -96,7 +96,7 @@ class EngineTest {
   assertEquals(50,flagged.count{it.level==3});assertEquals(50,flagged.count{it.level==4})
   assertTrue(flagged.all{it.size==15})
   val lines=text.lines().filter{it.isNotBlank()}
-  assertEquals(lines.count{it.endsWith("|logic")},flagged.size)
+  assertEquals(flagged.size,lines.count{it.split("|").getOrNull(8)=="logic"})
   val lastIds=lines.takeLast(100).map{it.split("|").let{f->"${f[0]}/${f[1]}/${f[2]}"}}.toSet()
   assertEquals(lastIds,flagged.map{it.id}.toSet())
  }
