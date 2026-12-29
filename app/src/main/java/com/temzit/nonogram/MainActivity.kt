@@ -189,7 +189,7 @@ class MainActivity : ComponentActivity() {
                                 val list=pics.filter{it.category==cat && it.size==size}
                                 androidx.compose.foundation.lazy.LazyColumn(Modifier.height(280.dp)) {
                                     items(list.size) { i -> val pic=list[i]
-                                        TextButton(onClick={picker=false;daily=false;picId=pic.id;seconds=0;game=Game(Puzzle(size,size,pic.cells,pic.id.hashCode()));revision++},modifier=Modifier.fillMaxWidth().testTag("pic_$i")) { Text(pic.name+(if(pic.level>=4) " ★★" else if(pic.level==3) " ★" else "")+(if(prefs.getBoolean("done_${pic.id}",false)) " ✓" else ""),Modifier.fillMaxWidth()) }
+                                        TextButton(onClick={picker=false;daily=false;picId=pic.id;seconds=0;game=Game(Puzzle(size,size,pic.cells,pic.id.hashCode()));revision++},modifier=Modifier.fillMaxWidth().testTag("pic_$i")) { Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) { Text(pic.name+(if(pic.level>=4) " ★★" else if(pic.level==3) " ★" else "")+(if(prefs.getBoolean("done_${pic.id}",false)) " ✓" else ""),Modifier.weight(1f));if(pic.isNew) Text("جديد",fontSize=10.sp,color=blue,fontWeight=FontWeight.Bold,modifier=Modifier.clip(RoundedCornerShape(6.dp)).background(blue.copy(alpha=.14f)).padding(horizontal=6.dp,vertical=1.dp).testTag("badge_new")) } }
                                     }
                                 }
                             }},confirmButton={TextButton(onClick={picker=false}){Text("تم")}})

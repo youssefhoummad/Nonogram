@@ -137,6 +137,21 @@ tap([n for n in nodes() if (n.get('text') or '').replace(' ✓','') in _names][0
 assert any(n.get('content-desc')=='الأخطاء 0/3' for n in nodes()), 'picture starts fresh'
 print('PASS: picture picker')
 
+# Stage8: the «جديد» badge on the 0.2.6 puzzles, and only on them.
+def texts(): return [(n.get('text') or '') for n in nodes()]
+launch(size=15)
+tap(wait('settings'));tap(wait_text('الصور'));time.sleep(1)
+tap(wait_text('مناظر'));time.sleep(.8)
+shot('50-new-badge-15')
+assert any('جديد' in t for t in texts()), 'no «جديد» badge in the 15x15 picker'
+tap(wait_text('تم'));time.sleep(.6)
+launch(size=10)
+tap(wait('settings'));tap(wait_text('الصور'));time.sleep(1)
+shot('51-no-badge-10')
+assert not any('جديد' in t for t in texts()), 'an old puzzle carries the new badge'
+tap(wait_text('تم'));time.sleep(.6)
+print('PASS: new badge')
+
 # Bugfix: tapping an already-marked cell is never a mistake.
 launch(checkpoint=True)
 tap(wait('fill'));cell(1,0);cell(1,0)

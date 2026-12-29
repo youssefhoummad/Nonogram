@@ -82,6 +82,18 @@ class EngineTest {
   }
   assertEquals(promised.size,promisedSeen)
  }
+ @Test fun onlyTheNewPuzzlesCarryTheNewBadge() {
+  val text=java.io.File("src/main/assets/packs.txt").readText()
+  val pics=Pictures.parse(text)
+  val flagged=pics.filter{it.isNew}
+  assertEquals(100,flagged.size)
+  assertEquals(50,flagged.count{it.level==3});assertEquals(50,flagged.count{it.level==4})
+  assertTrue(flagged.all{it.size==15})
+  val lines=text.lines().filter{it.isNotBlank()}
+  assertEquals(lines.count{it.endsWith("|logic")},flagged.size)
+  val lastIds=lines.takeLast(100).map{it.split("|").let{f->"${f[0]}/${f[1]}/${f[2]}"}}.toSet()
+  assertEquals(lastIds,flagged.map{it.id}.toSet())
+ }
  @Test fun fullColourPicturesColourEveryCell() {
   val pics=Pictures.parse(java.io.File("src/main/assets/packs.txt").readText()).filter{it.full}
   assertTrue(pics.size>=110)
