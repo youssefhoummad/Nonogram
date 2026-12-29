@@ -53,8 +53,19 @@ What the experiments show (all measured, not guessed):
 - Conclusion: the pictures must be drawn asymmetric and detail-rich from the start, with the grader
   in the loop while drawing. That is the work left for 0.2.8.
 
-Next: draw the 50 صعب replacements in that style, one at a time, keeping only figures that pass
-grade (PROBE1/PROBE2) + unique + rules, then a contact sheet by eye, then the pack swap + tests + CI.
+Generator built: tools/gen.py (resumable). For each picture it tries the drawing as-is, then seven
+style transforms (lattices, diagonal and stripe detail), then a one-cell repair on each, accepting only
+unique + rules + PROBE1/PROBE2. Yield measured: 21 of 50 accepted, ~2.6 s per picture, results in
+/workspace/out/gen/L3_<name>.json, contact sheet /workspace/out/sheet_hard3.png.
+Problem with that yield: the transforms are what makes them hard, and the sheet shows they also degrade
+the art (stippled/dotted versions, a few unrecognisable). Not shippable as-is.
+
+Decision for the next runs: draw the replacements by hand in the dotted style his legacy pictures use
+(asymmetric, ~3.5 runs per line, fill 35-45%), checking each with tools/figcheck.py while drawing.
+Recipe helpers: figcheck.check(name, rows) takes 15 ASCII rows (letters = art15 palette, '.' empty).
+
+Next: draw ~8-10 figures per run that pass grade + unique + rules, keep the accepted grids in
+figs/hard_ascii.py, then the pack swap + tests + CI + release 0.2.8.
 
 ## Next (later round he asked for)
 - سهل and متوسط: 50 puzzles each, same rules (coloured, logic-solvable, unique, no empty line,
