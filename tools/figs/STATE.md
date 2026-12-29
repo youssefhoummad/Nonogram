@@ -64,8 +64,21 @@ Decision for the next runs: draw the replacements by hand in the dotted style hi
 (asymmetric, ~3.5 runs per line, fill 35-45%), checking each with tools/figcheck.py while drawing.
 Recipe helpers: figcheck.check(name, rows) takes 15 ASCII rows (letters = art15 palette, '.' empty).
 
-Next: draw ~8-10 figures per run that pass grade + unique + rules, keep the accepted grids in
-figs/hard_ascii.py, then the pack swap + tests + CI + release 0.2.8.
+BREAKTHROUGH (works): tools/specks.py adds 3-7 isolated detail cells to a drawing. Isolated cells give
+rows/columns "1 1"-style clues that line solving cannot place, and the columns then force them, so the
+picture becomes PROBE1/PROBE2 while staying unique and keeping its shape. Resumable per picture in
+/workspace/out/specks/. 36 of 50 done: 32 PROBE1 + 4 PROBE2, line_pct median 92.9 (legacy PROBE1 median
+82.7, max 95.1). Added cells are recoloured to sky #8CCBF0 so they read as dust/stars, not confetti:
+tools/figs/specks_ready.json, sheet /workspace/out/sheet_specks_sky.png.
+
+Remaining for 0.2.8:
+1. Finish the other 14 (rerun `python3 tools/specks.py 95` a few times, it resumes).
+2. Write the 50 grids into packs.txt in place of the current level-3 lines, keeping name/category and
+   the |logic marker, and record the measured band (e.g. |logic|p1) so CI can check it.
+3. EngineTest: propagation-solvability must no longer be required for the |logic pictures (they are
+   PROBE1/2); assert instead that every |logic line carries a recorded band and that the count is 50.
+   Add a CI step running tools/grade.py to re-measure and fail on a LINE picture.
+4. Bump to 0.2.8 / versionCode 8, push, watch CI, then tag + release with the numbers.
 
 ## Next (later round he asked for)
 - سهل and متوسط: 50 puzzles each, same rules (coloured, logic-solvable, unique, no empty line,
