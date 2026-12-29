@@ -28,6 +28,34 @@
   apk sha256 d1f3132c5897cadcf64f664fdff9197edd807c93bc1328a430eeb176b737e223,
   source sha256 331d6f89bb8452aaf6478fef1c95e0563be818d015f9f6f0b79cb4659cdb5672. Both re-downloaded and hashed.
 
+## 0.2.8 — difficulty rework of صعب (in progress)
+His verdict on 0.2.7: every new puzzle is far too easy. Measured and confirmed:
+- grade.py grades any pack line: LINE / PROBE1 / PROBE2 / DEEP, plus line_pct and probe count.
+- All 100 puzzles added in 0.2.6 are LINE (line solving finishes them). The 70 legacy expert ones
+  are 44 PROBE1 / 20 PROBE2 / 6 DEEP, so the old tier is genuinely harder.
+- Style gap measured over rows/columns: my new pictures average 1.68 runs per line, 0.43 single-cell
+  runs, max run 15 (full rows); legacy expert averages 3.61 runs, 1.84 single-cell runs, max run 9.6.
+
+Scope now (settled by him): only صعب. 15×15, non-LINE, unique solution, readable picture, badge
+unchanged, خبير untouched (legacy 70 and the 50 added), no 20×20 anywhere.
+
+Tooling built and kept:
+- tools/grade.py  graded solver + Board(n,cells) + unique(n,cells,node_cap) bounded uniqueness.
+- tools/harden.py flip/rules_ok/to_cells helpers; tools/harden2.py resumable 2-cell search.
+- tools/harden3.py hill-climb search seeded from a drawing (2-cell mutations).
+- tools/figs/hard1.py first batch drawn in the detailed style (قطة سمكة فراشة مفتاح).
+
+What the experiments show (all measured, not guessed):
+- Single-cell changes almost never keep the solution unique; 2-cell search finds a valid version for
+  roughly 1 picture in 4 of the OLD drawings, and none of the hard1 drawings yet.
+- Outlines/hatching make a picture non-LINE at once, but they drop fill below the 30% floor and lose
+  uniqueness (symmetric compositions give 2 solutions).
+- Conclusion: the pictures must be drawn asymmetric and detail-rich from the start, with the grader
+  in the loop while drawing. That is the work left for 0.2.8.
+
+Next: draw the 50 صعب replacements in that style, one at a time, keeping only figures that pass
+grade (PROBE1/PROBE2) + unique + rules, then a contact sheet by eye, then the pack swap + tests + CI.
+
 ## Next (later round he asked for)
 - سهل and متوسط: 50 puzzles each, same rules (coloured, logic-solvable, unique, no empty line,
   asymmetric, fill 30-66%). Same pipeline: tools/figs/*.py + build_new15.py + append_new15.py
