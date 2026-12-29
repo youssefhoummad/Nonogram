@@ -67,7 +67,7 @@ Recipe helpers: figcheck.check(name, rows) takes 15 ASCII rows (letters = art15 
 BREAKTHROUGH (works): tools/specks.py adds 3-7 isolated detail cells to a drawing. Isolated cells give
 rows/columns "1 1"-style clues that line solving cannot place, and the columns then force them, so the
 picture becomes PROBE1/PROBE2 while staying unique and keeping its shape. Resumable per picture in
-/workspace/out/specks/. 36 of 50 done: 32 PROBE1 + 4 PROBE2, line_pct median 92.9 (legacy PROBE1 median
+/workspace/out/specks/. 49 of 50 done (48 PROBE1 + PROBE2 mix); أرنب resists every search so far (70 s of tries), it needs a redraw, line_pct median 92.9 (legacy PROBE1 median
 82.7, max 95.1). Added cells are recoloured to sky #8CCBF0 so they read as dust/stars, not confetti:
 tools/figs/specks_ready.json, sheet /workspace/out/sheet_specks_sky.png.
 

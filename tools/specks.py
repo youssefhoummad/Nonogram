@@ -22,7 +22,7 @@ def add_specks(grid, n, picks, rng):
     return [''.join(r) for r in rows]
 
 
-def harden_picture(name, grid, tries=4000, seconds=2.5):
+def harden_picture(name, grid, tries=6000000, seconds=70.0):
     n = len(grid)
     rng = random.Random(sum(ord(c) for c in name) * 7 + 13)
     empty = [(y, x) for y in range(n) for x in range(n) if grid[y][x] == '.']
@@ -31,7 +31,7 @@ def harden_picture(name, grid, tries=4000, seconds=2.5):
     for k in range(tries):
         if time.time() - t0 > seconds:
             break
-        want = 3 + (k % 5)
+        want = 3 + (k % 10)
         picks = rng.sample(empty, min(want, len(empty)))
         g = add_specks(grid, n, picks, rng)
         c = H.to_cells(n, g)
