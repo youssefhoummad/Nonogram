@@ -25,7 +25,7 @@ def line(cat, name, grid, band):
 
 
 def main():
-    ready = {o['name']: o for o in json.load(open('/workspace/out/specks_ready.json'))}
+    ready = {o['name']: o for o in json.load(open('/workspace/out/final_sab3.json'))}
     lines = [l for l in open(PACKS, encoding='utf-8').read().splitlines() if l.strip()]
     out, swapped = [], 0
     for l in lines:
