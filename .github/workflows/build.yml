@@ -12,6 +12,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: '8.10.2'}
       - run: gradle :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --no-daemon
+      - name: Difficulty gate
+        run: python3 tools/grade.py --check app/src/main/assets/packs.txt
       - name: Verify offline manifest
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)

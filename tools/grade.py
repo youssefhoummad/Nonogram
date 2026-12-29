@@ -173,10 +173,6 @@ def main(path):
     print(' ', len(sub), Counter(o['tech'] for o in sub))
 
 
-if __name__ == '__main__':
-    main(sys.argv[1] if len(sys.argv) > 1 else '/workspace/nonogram/app/src/main/assets/packs.txt')
-
-
 def unique(n, cells, node_cap=40000):
     """Bounded uniqueness check: True (one solution), False (2+), None (gave up)."""
     b = Board(n, cells)
@@ -204,3 +200,35 @@ def unique(n, cells, node_cap=40000):
         return visit([0] * (n * n)) == 1
     except RuntimeError:
         return None
+
+
+def check(path):
+    """CI gate: every line that records a band must really measure in that band, with one solution."""
+    lines = [l for l in open(path, encoding='utf-8').read().splitlines() if l.strip()]
+    fails, checked = [], 0
+    for l in lines:
+        f = l.split('|')
+        if len(f) < 10:
+            continue
+        n, cells = from_line(l)
+        band = f[9]
+        checked += 1
+        gr = grade(n, cells)
+        if gr['tech'] in ('LINE', 'DEEP'):
+            fails.append((f[1], 'measured ' + gr['tech']))
+            continue
+        if (band == 'p2') != (gr['tech'] == 'PROBE2'):
+            fails.append((f[1], 'recorded ' + band + ' measured ' + gr['tech']))
+        u = unique(n, cells)
+        if u is not True:
+            fails.append((f[1], 'unique ' + str(u)))
+    print(f'difficulty gate: {checked} pictures checked, {len(fails)} failures')
+    for x in fails:
+        print('  ', x)
+    return 1 if fails else 0
+
+
+if __name__ == '__main__':
+    if len(sys.argv) > 1 and sys.argv[1] == '--check':
+        raise SystemExit(check(sys.argv[2] if len(sys.argv) > 2 else 'app/src/main/assets/packs.txt'))
+    main(sys.argv[1] if len(sys.argv) > 1 else '/workspace/nonogram/app/src/main/assets/packs.txt')

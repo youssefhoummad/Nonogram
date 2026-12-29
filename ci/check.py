@@ -139,7 +139,7 @@ print('PASS: picture picker')
 
 # Stage8: the «جديد» badge beside the help button, on the 0.2.6 puzzles only.
 _lines=[l.strip() for l in open('app/src/main/assets/packs.txt',encoding='utf-8') if l.strip()]
-_new15=[l.split('|') for l in _lines if l.endswith('|logic') and l.split('|')[2]=='15']
+_new15=[l.split('|') for l in _lines if l.split('|')[8:9]==['logic'] and l.split('|')[2]=='15']
 _old15=[l.split('|') for l in _lines[:200] if l.split('|')[2]=='15' and l.split('|')[6]=='4']
 def open_pic(f):
     sh('am','force-stop',PKG)

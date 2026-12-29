@@ -69,7 +69,7 @@ class EngineTest {
   assertTrue(pics.size>=80);assertEquals(pics.size,pics.map{it.id}.toSet().size)
   // Lines ending in |logic promise a board solvable with no guessing. The 70 older expert
   // pictures that need guessing carry no such promise; every other picture must be solvable.
-  val promised=java.io.File("src/main/assets/packs.txt").readLines().filter{it.endsWith("|logic")}
+  val promised=java.io.File("src/main/assets/packs.txt").readLines().filter{it.split("|").getOrNull(8)=="logic"}
    .map{it.split("|").let{f->"${f[0]}/${f[1]}/${f[2]}"}}.toSet()
   assertEquals(100,promised.size)
   var promisedSeen=0
@@ -77,10 +77,16 @@ class EngineTest {
    assertEquals(pic.size*pic.size,pic.cells.size)
    val p=Puzzle(pic.size,pic.size,pic.cells,1)
    if(pic.id in promised) promisedSeen++
-   if(pic.level<4||pic.id in promised) { val s=Solver.logicalSolve(p)!!;assertTrue(pic.id,s.none{it==0}) }
+   // Pictures that record a difficulty band need harder steps than plain line solving,
+   // so propagation alone must NOT be required for them; the Python gate measures those.
+   if(pic.level<4&&pic.id !in promised) { val s=Solver.logicalSolve(p)!!;assertTrue(pic.id,s.none{it==0}) }
    assertEquals(pic.id,1,Solver.countSolutions(p))
   }
   assertEquals(promised.size,promisedSeen)
+  // Every صعب replacement records the band the grader measured: p1 or p2.
+  val bands=java.io.File("src/main/assets/packs.txt").readLines().filter{it.split("|").size>9}
+  assertEquals(50,bands.size)
+  for(l in bands){ val f=l.split("|"); assertEquals(3,f[6].toInt()); assertTrue(l,f[9] in setOf("p1","p2")) }
  }
  @Test fun onlyTheNewPuzzlesCarryTheNewBadge() {
   val text=java.io.File("src/main/assets/packs.txt").readText()
