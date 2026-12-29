@@ -77,7 +77,12 @@ Method that keeps the picture readable AND hard: thin only the INTERIOR, keep th
 the outline intact). Selected set tools/figs/final_sab3c.json.
 Numbers from packs.txt: median stall 74.2% (legacy 75.1%), min 30.2, max 89.8, 36 PROBE1 / 14 PROBE2,
 none LINE. Sheet /workspace/out/sheet_0210.png, chart /workspace/out/chart_difficulty_0210.png.
-Still imperfect (blob-ish): a few grey objects (the grey/steel ones), one green shape, one "U" shape.
+Still imperfect: the eight kept from 0.2.9 (ثعلب ديك كأس شاي مقص هاتف سلة كرسي سطل) plus حمار (connectivity
+0.56) and خنزير. Targeted search (fix8.py: outline whole, big>=0.95, cov>=0.75, in band, unique) found
+NOTHING for any of the eight — it is the objects, not the method. Proposal sent to main: swap those slots
+for objects with one strong silhouette (جزمة، مفتاح، ساعة، مظلة، إبريق، فنجان، قفص، ذئب), each drawn and
+gated; alternative is 42 puzzles, not recommended. 0.2.10 is published on GitHub but HELD from the user
+until he reports on 0.2.9 or an emulator run is attached.
 
 ## 0.2.9 — rebuild صعب against the legacy tier
 His verdict on 0.2.8: still easy, «تعلم من الألغاز القديمة». My error: a HIGHER line_pct means EASIER,
