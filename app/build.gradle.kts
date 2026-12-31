@@ -10,8 +10,8 @@ android {
         applicationId = "com.temzit.nonogram"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10
-        versionName = "0.2.10"
+        versionCode = 11
+        versionName = "0.2.11"
     }
     signingConfigs {
         getByName("debug") {
